@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { version } = require('../package.json');
 
 const root = path.resolve(__dirname, '..');
 const entry = path.join(root, process.argv.includes('--prepared') ? 'native-dist/index.html' : 'index.html');
@@ -25,7 +26,7 @@ const sample = [
   '',
   '```js',
   '// Openit reads and edits documents offline.',
-  'const release = { version: "2.1.0", offline: true };',
+  'const release = { version: "' + version + '", offline: true };',
   '```',
   '',
   '> [!WARNING]',
@@ -49,6 +50,7 @@ async function palette(page) {
     return {
       theme: root.dataset.theme, surface: root.dataset.surface,
       bg: value('--bg'), fg: value('--fg'), subdued: value('--bg-subtle'),
+      editor: value('--editor-bg'), selection: value('--selection-bg'),
       accent: value('--accent'), accentFg: value('--accent-fg'), link: value('--document-link')
     };
   });
@@ -67,8 +69,9 @@ function assertOpenit(colors, theme) {
   assert.equal(colors.accent, theme === 'light' ? '#20834a' : '#aaf36f');
   assert.equal(colors.link, colors.accent);
   assert.equal(theme === 'light' ? colors.fg : colors.accentFg, '#103d33');
-  if (theme === 'light') assert.equal(colors.subdued, '#edfade');
-  assert.notEqual(colors.bg, colors.subdued);
+  assert.deepEqual([colors.bg, colors.subdued, colors.editor, colors.selection], theme === 'light'
+    ? ['#fffefa', '#f8f9f4', '#fdfcf8', '#e1efdc']
+    : ['#080f0b', '#101e15', '#0b1810', '#294935']);
 }
 
 async function checkBrand(page) {

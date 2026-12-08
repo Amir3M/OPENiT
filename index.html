@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="application-version" content="2.1.0">
+<meta name="application-version" content="2.1.1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="A local, offline Markdown and README viewer with live preview and interactive task lists.">
 <title>Openit</title>
@@ -146,10 +146,6 @@
       <button type="button" class="btn btn-icon" id="btnReload" data-i18n-title="action.reload" disabled=""><i data-icon="reload" data-size="16"></i></button>
       <button type="button" class="btn btn-icon" id="btnToolbarUndo" data-shell-action="undo" data-i18n-title="menu.undo" data-i18n-aria="menu.undo" disabled><i data-icon="undo" data-size="16"></i></button>
     </div>
-    <div class="tgroup navigation-tools" data-toolbar-item="navigation">
-      <button type="button" class="btn btn-icon" id="btnBack" data-i18n-title="action.back" data-i18n-aria="action.back" disabled=""><i data-icon="back" data-size="16"></i></button>
-      <button type="button" class="btn btn-icon" id="btnForward" data-i18n-title="action.forward" data-i18n-aria="action.forward" disabled=""><i data-icon="forward" data-size="16"></i></button>
-    </div>
     <div class="tgroup mode-tools" role="group" data-i18n-aria="mode.label" data-toolbar-item="modes" data-toolbar-priority="2">
       <button type="button" class="seg" data-mode-btn="write" data-i18n-title="mode.source"><i data-icon="code" data-size="16"></i><span class="seg-label" data-i18n="mode.source">Source</span></button>
       <button type="button" class="seg" data-mode-btn="split" data-i18n-title="mode.split"><i data-icon="columns" data-size="16"></i><span class="seg-label" data-i18n="mode.split">Split</span></button>
@@ -185,6 +181,10 @@
     <div class="tgroup export-tools" data-toolbar-group="exportHelp">
       <button type="button" class="btn btn-icon" id="btnExport" data-i18n-title="action.export" data-toolbar-item="export"><i data-icon="download" data-size="16"></i></button>
       <button type="button" class="btn btn-icon" id="btnHelp" data-i18n-title="action.help" data-toolbar-item="help"><i data-icon="help" data-size="16"></i></button>
+    </div>
+    <div class="tgroup navigation-tools" data-toolbar-item="navigation" data-toolbar-priority="6">
+      <button type="button" class="btn btn-icon" id="btnBack" data-i18n-title="action.back" data-i18n-aria="action.back" disabled=""><i data-icon="back" data-size="16"></i></button>
+      <button type="button" class="btn btn-icon" id="btnForward" data-i18n-title="action.forward" data-i18n-aria="action.forward" disabled=""><i data-icon="forward" data-size="16"></i></button>
     </div>
     <button type="button" class="btn btn-icon" id="btnToolbarMore" aria-expanded="false" aria-controls="toolbarOverflow" data-i18n-title="toolbar.more" data-i18n-aria="toolbar.more" aria-label="More tools" hidden><i data-icon="more" data-size="18"></i></button>
     <div class="menu-panel toolbar-overflow" id="toolbarOverflow" role="group" data-i18n-aria="toolbar.more" aria-label="More tools" hidden></div>

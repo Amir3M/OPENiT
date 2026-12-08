@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.1.1 — 2026-12-08
+
+- Refine the Openit light theme with near-white cream surfaces and soften its green accents. Use a deeper forest palette in dark mode, including the PDF viewer.
+- Move the Back and Forward buttons for local file history to the end of the toolbar.
+
 ## 2.1.0 — 2026-11-14
 
 - Preview SVG files as images and browse reusable symbols in a gallery, including standalone symbol fragments. Zoom individual images and symbols from 25% to 400%, with a fitted view at 100%.

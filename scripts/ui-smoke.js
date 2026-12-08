@@ -46,11 +46,19 @@ async function assertTabsCentered(page, state) {
   const output = path.resolve(__dirname, '../native-test-results');
   await fs.mkdir(output, { recursive: true });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1920, height: 900 } });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(pathToFileURL(path.resolve(__dirname, '../index.html')).href);
     await page.waitForFunction(() => window.RVApp && RVApp.state.ready);
+    const historyTools = page.locator('#toolbar > .navigation-tools');
+    await historyTools.waitFor();
+    assert.equal(await historyTools.evaluate(group => group.nextElementSibling.id), 'btnToolbarMore',
+      'history controls are the last toolbar group');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#toolbarOverflow > .navigation-tools').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#toolbar > .mode-tools').isVisible(), true,
+      'view modes remain visible when history controls move to More tools');
     await page.evaluate(async () => { RVApp.loadSample(); RVApp.setMode('preview'); await RV.Diagrams.render(RVApp.el.preview); });
     for (const locale of ['en', 'fa']) for (const theme of ['light', 'dark']) {
       await page.evaluate(({ locale, theme }) => {

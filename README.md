@@ -8,7 +8,7 @@ Read project READMEs with their diagrams and task lists. Open a source file to f
 
 Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
 
-**[Download the latest release][release]** · [What’s new in 2.1.0][notes] · [Try without installing](#try-without-installing)
+**[Download the latest release][release]** · [What’s new in 2.1.1][notes] · [Try without installing](#try-without-installing)
 
 ![Openit with the Markdown editor, document preview and toolbar in the light theme](docs/screenshots/openit-light.png)
 
@@ -16,7 +16,7 @@ Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
 
 ## Download
 
-The [Openit 2.1.0 release][notes] includes the Windows x64 installer and its SHA-256 checksum.
+The [Openit 2.1.1 release][notes] includes the Windows x64 installer and its SHA-256 checksum.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
@@ -61,11 +61,12 @@ The interface is available in English and Persian. Mixed-direction Markdown rend
 | `Ctrl+E` | Toggle Edit in preview |
 | `Ctrl+Shift+L` | Choose a preview format |
 | `Ctrl+Shift+F` / `Ctrl+F` | Find in the document / Filter Contents |
+| `Alt+←` / `Alt+→` | Go back or forward through local files visited in the current tab |
 | `F8` / `Esc` | Enter / Leave Focus |
 
 ## Try without installing
 
-Download the [2.1.0 source ZIP][source], extract the whole archive, and open `index.html` in a browser. Keep the extracted folders together so the preview, syntax grammars, and diagrams work offline. Choose **Load sample document** on the empty screen to try it out.
+Download the [2.1.1 source ZIP][source], extract the whole archive, and open `index.html` in a browser. Keep the extracted folders together so the preview, syntax grammars, and diagrams work offline. Choose **Load sample document** on the empty screen to try it out.
 
 Chrome and Edge can save back to a file you’ve opened when the browser grants file access. Other browsers download the saved copy. Remote images and external links can still use the network.
 
@@ -76,7 +77,7 @@ Chrome and Edge can save back to a file you’ve opened when the browser grants 
 Run the JavaScript tests with `npm ci && npm test`. For browser and platform checks, see [validation in the native app guide](docs/native-app.md#validation-status).
 
 [release]: https://github.com/Amir3M/OPENiT/releases/latest
-[notes]: https://github.com/Amir3M/OPENiT/releases/tag/v2.1.0
-[windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.0/Openit_2.1.0_x64-setup.exe
-[source]: https://github.com/Amir3M/OPENiT/archive/refs/tags/v2.1.0.zip
+[notes]: https://github.com/Amir3M/OPENiT/releases/tag/v2.1.1
+[windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_x64-setup.exe
+[source]: https://github.com/Amir3M/OPENiT/archive/refs/tags/v2.1.1.zip
 [issues]: https://github.com/Amir3M/OPENiT/issues

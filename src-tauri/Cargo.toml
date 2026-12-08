@@ -1,6 +1,6 @@
 [package]
 name = "readme-viewer"
-version = "2.1.0"
+version = "2.1.1"
 description = "An offline viewer for Markdown, source code and configuration files"
 authors = ["Openit contributors"]
 license = "MIT"
