@@ -1,0 +1,14 @@
+<RCC>
+  <qresource prefix="/openit">
+    <file alias="icon.svg">../docs/brand-concepts/openit-icon.svg</file>
+    <file alias="logo.svg">../docs/brand-concepts/openit-logo.svg</file>
+    <file alias="logo-dark.svg">icons/openit-logo-dark.svg</file>
+    <file alias="demo.md">../docs/demo.md</file>
+    <file>fonts/Inter.ttf</file>
+    <file>fonts/Vazirmatn.ttf</file>
+    <file>fonts/FiraMono-Regular.ttf</file>
+    <file>fonts/inter-OFL.txt</file>
+    <file>fonts/vazirmatn-OFL.txt</file>
+    <file>fonts/firamono-OFL.txt</file>
+  </qresource>
+</RCC>

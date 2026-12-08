@@ -1,20 +1,27 @@
-# OPENiT 2.1.1
+# OPENiT Native 3.0.0
 
-## Changes
+The first stable version of the native desktop edition includes an optional AI sidebar, Markdown reading and editing, workspaces, PDF viewing, Word text and Excel sheet tools. OPENiT Lite continues as the WebView edition on the 2.x release line.
 
-- The light theme uses near-white cream surfaces and subtle green accents. The dark theme uses a deeper forest palette across the interface and PDF viewer.
-- Back and Forward now sit at the end of the toolbar. They revisit local files opened through links in the current tab, and `Alt+←` and `Alt+→` still work.
-- Update checks and release history now use [Amir3M/OPENiT](https://github.com/Amir3M/OPENiT/releases).
-- Markdown paste preserves images included in copied text. Images provided as clipboard data are embedded in the document so they survive saving and reopening.
-- The app, installers, and launcher entries now display the name OPENiT.
+## Downloads
 
-## Downloads and upgrades
+| Platform | File | Instructions |
+| --- | --- | --- |
+| Windows x64 | `OPENiT-3.0.0-windows-x64-setup.exe` | Save open documents, close OPENiT, and run the per-user installer. Use this download to replace an existing installation. |
+| Windows x64 portable | `OPENiT-3.0.0-windows-x64.zip` | Extract the entire archive, then run `Openit.exe`. |
+| Linux x86-64 portable | `OPENiT-3.0.0-linux-x86_64.tar.xz` | Extract the archive and start `./Openit` from the extracted folder. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
 
-- **Windows x64** — Run `OPENiT_2.1.1_x64-setup.exe` to install or upgrade OPENiT on Windows 10 or 11 with WebView2.
-- **Linux x64** — Install `OPENiT_2.1.1_amd64.deb` with your package manager or make `OPENiT_2.1.1_amd64.AppImage` executable and run it. OPENiT needs compatible WebKitGTK 4.1 runtime libraries. AppImage compatibility depends on your distribution and available runtime support.
+The native edition stores preferences, chat history, workspaces and draft recovery in its own profile. Save any open WebView drafts to files before upgrading. Open your saved documents in Native, then set up its workspaces and preferences. Existing Native preview profiles are reused.
 
-Each download has a SHA-256 checksum. Install this release manually. Starting with 2.1.1, the in-app updater checks this repository and opens GitHub downloads for releases without a signed update manifest.
+The Windows installer is unsigned and can trigger a SmartScreen prompt. Use the SHA-256 checksums alongside the downloads to verify the files.
 
-## Coming soon
+## Highlights
 
-Microsoft Word (.docx) and Excel (.xlsx) support.
+- Ask about a selection, attach a file, draft new content or apply an answer to a Markdown document. Choose a cloud provider or connect to a locally installed Ollama model.
+- Edit Markdown in preview, insert inline code, zoom with Ctrl+wheel, and fit large images to the reading column. Persian and Arabic text detection, light and dark menus, and workspace controls are included.
+- Read PDFs and edit Word text or Excel cells, rows, columns, formulas and sheets. Save edited Office content as a separate copy.
+
+Open **Help → Native releases** for future native builds. Lite users can continue receiving 2.x releases through their existing update check. [OPENiT Lite downloads](https://github.com/Amir3M/OPENiT/releases/latest)
+
+## راهنمای نصب
+
+برای جایگزین کردن نسخهٔ قبلی در ویندوز، ابتدا پیش‌نویس‌های باز را در فایل ذخیره کن، برنامه را ببند و `OPENiT-3.0.0-windows-x64-setup.exe` را اجرا کن. برنامهٔ نیتیو تنظیمات و ورک‌اسپیس‌های خودش را دارد. در لینوکس، بستهٔ `tar.xz` را استخراج کن و از داخل پوشهٔ آن `./Openit` را اجرا کن. نسخهٔ ۲ همچنان شاخهٔ سبک WebView است و نسخهٔ ۳ شاخهٔ نیتیو همراه با هوش مصنوعی.

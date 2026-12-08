@@ -1,90 +1,39 @@
 <img src="docs/brand-concepts/openit-logo.svg" alt="OPENiT" width="260">
 
-# OPENiT
+# OPENiT Native
 
-**An offline workspace for Markdown, source code, and configuration files.**
+Read and edit documents locally on Windows and Linux, with an optional AI sidebar for asking questions, drafting Markdown, and working with sheets. Native development starts at **3.0.0** on the `native` branch. OPENiT Lite continues on the `main` branch as the WebView-based 2.x edition. [Native downloads](https://github.com/Amir3M/OPENiT/releases?q=Native) · [Lite downloads](https://github.com/Amir3M/OPENiT/releases/latest)
 
-Read project READMEs with their diagrams and task lists. Open a source file to fold a function and edit a line in place. Navigate JSON trees and grouped INI settings.
+## Install 3.0.0
 
-Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
-
-**[Download the latest release][release]** · [What’s new in 2.1.1][notes] · [Try without installing](#try-without-installing)
-
-![OPENiT with the Markdown editor, document preview and toolbar in the light theme](docs/screenshots/openit-light.png)
-
-[View the same workspace in OPENiT’s dark theme](docs/screenshots/openit-dark.png).
-
-## Download
-
-The [OPENiT 2.1.1 release][notes] includes Windows and Linux x64 downloads with SHA-256 checksums.
-
-| Platform | Download | Requirements |
+| Platform | Download | How to run |
 | --- | --- | --- |
-| Windows | [x64 installer][windows] | Windows 10 or 11 with WebView2 |
-| Linux | [x64 .deb][linux-deb] · [x64 AppImage][linux-appimage] | Compatible WebKitGTK 4.1 runtime |
+| Windows x64 | [Installer](https://github.com/Amir3M/OPENiT/releases/download/v3.0.0/OPENiT-3.0.0-windows-x64-setup.exe) | Save your open work, close OPENiT, and run Setup as your Windows user. |
+| Windows x64 | [Portable ZIP](https://github.com/Amir3M/OPENiT/releases/download/v3.0.0/OPENiT-3.0.0-windows-x64.zip) | Extract the whole folder and run `Openit.exe`. |
+| Linux x86-64 | [Portable archive](https://github.com/Amir3M/OPENiT/releases/download/v3.0.0/OPENiT-3.0.0-linux-x86_64.tar.xz) | Extract the archive and run `./Openit` inside `openit-linux-x86_64`. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
 
-Download and run the Windows installer to install or upgrade OPENiT. On Linux, install the `.deb` with your package manager or make the AppImage executable and run it. For platform details and builds from source, see the [native app guide](docs/native-app.md).
+The Windows installer supports upgrading an existing per-user OPENiT installation. The native app uses its own profile for workspaces, settings, and draft recovery. Save any unsaved WebView drafts to files before switching editions. Native preview users keep their existing native profile. [Release notes and checksums](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.0)
 
-Starting with 2.1.1, **Help → Check for updates** checks this GitHub repository.
+## Documents and AI
 
-## Read and edit source code
+- Switch between Markdown source and preview, edit directly in the preview, mark passages, bookmark lines, and group tabs into workspaces and sessions. Ctrl+wheel zooms the preview. Bundled fonts support Persian and English.
+- Open source files, configuration files, static HTML, SVG, PDF, Word documents and Excel workbooks. Save Word text and workbook values and formulas to editable copies. Check the original for formatting, charts or macros. [PDF and Office features](docs/native-document-engines.md)
+- Open the stars beside the workspace selector. Choose a provider, select text or attach files, and ask a question or generate content. Append a response, replace a source selection or create a Markdown file. Each workspace keeps its chats locally.
+- The sidebar offers ChatGPT, GitHub Copilot, Gemini, Claude, Qwen, DeepSeek and local Ollama. Sign-in, API keys, model availability and file types vary by provider. Cloud requests send the prompt and included context to the selected service.
 
-The app bundles **186 syntax grammars** for offline use. Search across syntax tokens, follow indentation guides, and fold blocks in supported languages. Turn on **Edit in preview** to type directly in the code pane with undo and redo. Small, unwrapped files can keep their syntax colors while you edit.
+## Build from source
 
-![TypeScript edited directly in Preview with syntax colors, indentation guides, and the current line highlighted](docs/screenshots/code-preview.webp)
+Use a C++20 compiler, CMake 3.21+, and Qt 6.8+ with Widgets, SVG, Network, PDF and PDF Widgets. Include Qt QML for source syntax highlighting and Qt Test to run the tests. Linux builds also need zlib and OpenSSL 3 development files.
 
-## Navigate JSON and INI
+```sh
+cmake -S native -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/path/to/Qt/kit
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+cmake --install build --config Release --prefix stage
+```
 
-Expand JSON objects and arrays, select a key to see its path, or read INI settings grouped by section. Turn on **Edit in preview** to change a configuration value. The app can recognize JSON and INI-style settings in files such as `.conf` and `.cfg`. Override detection with **Preview format** in the toolbar or with `Ctrl+Shift+L`.
+For the Windows installer, run `packaging/native-windows.ps1` with a deployed x64 runtime folder and the desired output directory. The script uses NSIS and reads the release version from `Openit.exe`.
 
-![JSON tree and grouped INI settings side by side, with the selected JSON path visible](docs/screenshots/configuration-preview.webp)
+## Publish a Native release
 
-## Preview SVG and HTML
-
-Open SVG files as images, zoom in for details, or browse reusable SVG symbols in a gallery. Preview HTML offline with local stylesheets, images, and fonts from the document’s folder on desktop. **Preview / Code** switches between the rendered file and its source.
-
-## Read Markdown and Mermaid
-
-Jump between headings in Contents, tick a task in the rendered page, and view Mermaid diagrams offline. Export the document as standalone HTML or save a diagram as SVG. The demo includes flowcharts, sequence diagrams, and math labels. [View the sample document](docs/demo.md)
-
-Keep related files in tabs, compare two documents side by side, or use **Focus** to give one document the full window. On desktop, the last workspace reopens by default with saved files and local drafts. Manage recovery for Default in **File → File settings**. **View → Appearance** offers OPENiT’s light and dark themes, a system option, custom colors and fonts, and adjustable title-bar opacity on supported desktops.
-
-The interface is available in English and Persian. Mixed-direction Markdown renders each block according to its text, so Persian and English can appear in the same document.
-
-## Get started
-
-1. Use **Open** or drag in a file. On Windows and Linux, you can also choose **OPENiT** from the system’s **Open with** menu for supported file types.
-2. Choose **Source**, **Split**, or **Preview**. To make changes from the rendered view, turn on **Edit in preview**.
-3. Press `Ctrl+S` to save. A new tab suggests a filename that matches its format, such as `Untitled.cpp`. On Android, the first save of an opened file creates a copy.
-
-Paste copied text and images into Markdown from **Source** or **Edit in preview**. Image data included in the clipboard is embedded in the document. For a source that copies only text, use its **Copy image** command to paste the image separately.
-
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl+O` / `Ctrl+S` | Open / Save |
-| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Source / Split / Preview |
-| `Ctrl+E` | Toggle Edit in preview |
-| `Ctrl+Shift+L` | Choose a preview format |
-| `Ctrl+Shift+F` / `Ctrl+F` | Find in the document / Filter Contents |
-| `Alt+←` / `Alt+→` | Go back or forward through local files visited in the current tab |
-| `F8` / `Esc` | Enter / Leave Focus |
-
-## Try without installing
-
-Download the [2.1.1 source ZIP][source], extract the whole archive, and open `index.html` in a browser. Keep the extracted folders together so the preview, syntax grammars, and diagrams work offline. Choose **Load sample document** on the empty screen to try it out.
-
-Chrome and Edge can save back to a file you’ve opened when the browser grants file access. Other browsers download the saved copy. Remote images and external links can still use the network.
-
-## Project documentation
-
-[Native setup and builds](docs/native-app.md) · [Updates and signing](docs/updates.md) · [Size budgets and UI validation](docs/size-and-ui-audit.md) · [Changelog](CHANGELOG.md) · [Report an issue][issues]
-
-Run the JavaScript tests with `npm ci && npm test`. For browser and platform checks, see [validation in the native app guide](docs/native-app.md#validation-status).
-
-[release]: https://github.com/Amir3M/OPENiT/releases/latest
-[notes]: https://github.com/Amir3M/OPENiT/releases/tag/v2.1.1
-[windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/OPENiT_2.1.1_x64-setup.exe
-[linux-deb]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/OPENiT_2.1.1_amd64.deb
-[linux-appimage]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/OPENiT_2.1.1_amd64.AppImage
-[source]: https://github.com/Amir3M/OPENiT/archive/refs/tags/v2.1.1.zip
-[issues]: https://github.com/Amir3M/OPENiT/issues
+Set the native version in `native/CMakeLists.txt` and tag the tested `native` commit with `v3.x.y` or a later major. Include **Native** in the release title so the app’s Help menu can find it. When publishing the stable release on GitHub, leave **Set as the latest release** unchecked (`gh release create --latest=false`). Installed Lite 2.1.1 clients read the repository-wide `releases/latest` endpoint. After publishing, verify that this endpoint still returns a 2.x release.

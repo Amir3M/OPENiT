@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="276" viewBox="0 0 260 92" role="img" aria-labelledby="title"><title id="title">Openit</title>
+  <g transform="translate(16 14)"><rect width="64" height="64" rx="15" fill="#204A3A"/>
+  <path d="M43.5 15.6A20 20 0 1 0 49.32 42" fill="none" stroke="#EDFADE" stroke-width="9" stroke-linecap="butt"/>
+  <path d="m45.42 39.75 7.8 4.5 .55-12.3Z" fill="#AAF36F"/>
+  <path d="m50.9 34.58 2.67 1.54 .2-4.17Z" fill="#F2FFE3"/></g>
+  <g transform="translate(95 17)" fill="none" stroke="#EDFADE" stroke-width="5.6" stroke-linejoin="round">
+    <ellipse cx="16" cy="21" rx="13.2" ry="15.3"/>
+    <path d="M39 13v34m0-23c0-6.7 4.5-11 10.1-11 6 0 10 4.7 10 11.4 0 6.6-4 11.3-10 11.3-5.8 0-10.1-4.5-10.1-11.7Z"/>
+    <path d="M85.2 31.9c-2.1 2.6-5.2 3.9-9 3.9-6.5 0-11-4.6-11-11.4 0-6.4 4.3-11.4 10.6-11.4 6 0 9.8 4.6 9.8 10.7H65.5"/>
+    <path d="M94 36V13m0 9.8c0-6 4.2-9.8 9.5-9.8s8.2 3.4 8.2 9v14"/>
+    <path stroke="#AAF36F" d="M121 13v23m11.8-31v23.4c0 5.3 2.5 7.5 8.1 6.9m-13-21H141"/>
+    <circle cx="121" cy="5.1" r="3.1" fill="#AAF36F" stroke="none"/>
+  </g>
+</svg>
