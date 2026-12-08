@@ -2,13 +2,18 @@
 
 # OPENiT
 
-**An offline workspace for Markdown, source code, and configuration files.**
+OPENiT has two desktop editions.
+
+| Edition | Features | Downloads |
+| --- | --- | --- |
+| **Native · 3.x** | Native Qt desktop app with an optional AI sidebar, Markdown, source, PDF, Word text and Excel sheets | [Native 3.0.0 for Windows and Linux](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.0) · [Native source](https://github.com/Amir3M/OPENiT/tree/native) |
+| **Lite · 2.x** | Lightweight WebView workspace for Markdown, source code and configuration files | [Lite downloads][release] · [Try in a browser](#try-without-installing) |
+
+## OPENiT Lite
 
 Read project READMEs with their diagrams and task lists. Open a source file to fold a function and edit a line in place. Navigate JSON trees and grouped INI settings.
 
-Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
-
-**[Download the latest release][release]** · [What’s new in 2.1.1][notes] · [Try without installing](#try-without-installing)
+**[Download OPENiT Lite][release]** · [What’s new in 2.1.1][notes] · [Try without installing](#try-without-installing)
 
 ![OPENiT with the Markdown editor, document preview and toolbar in the light theme](docs/screenshots/openit-light.png)
 
