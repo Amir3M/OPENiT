@@ -270,6 +270,7 @@ test('hostile Markdown cannot inject scripts or spoof the interface', async func
     '<p onclick="window.__pwned = true">click me</p>',
     '',
     '<button class="preview-edit-control">fake button</button>',
+    '<button class="preview-delete-block">fake delete</button>',
     '',
     '<div style="position:fixed;inset:0;z-index:999999;background:white">fake app</div>',
     '',
@@ -283,7 +284,9 @@ test('hostile Markdown cannot inject scripts or spoof the interface', async func
 
   assert.equal(win.__pwned, undefined);
   assert.equal(doc.querySelectorAll('#preview script').length, 0);
-  assert.equal(doc.querySelectorAll('#preview button:not(.preview-edit-tools > .preview-edit-control)').length, 0);
+  const previewButtons = Array.from(doc.querySelectorAll('#preview button'));
+  assert.ok(previewButtons.every(button => button.matches('.preview-delete-block, .preview-edit-tools > .preview-edit-control')));
+  assert.ok(previewButtons.every(button => !/fake button|fake delete/.test(button.textContent)));
   assert.equal(doc.querySelectorAll('#preview iframe').length, 0);
   assert.equal(doc.querySelectorAll('#preview [onclick]').length, 0);
   assert.equal(doc.querySelectorAll('#preview [onerror]').length, 0);
@@ -971,9 +974,15 @@ test('native preview links use the opener and local navigation respects dirty ed
   };
   try {
     await open('[Web](https://example.com) [Guide](guide.md) [Bad](custom:unsafe)\n\n![Blocked](../outside.png)');
-    const links = doc.querySelectorAll('#preview a');
-    harness.click(win, links[0]);
+    RVApp.setMode('preview');
+    RVApp.setEditPreview(true);
+    const web = doc.querySelector('#preview a');
+    harness.click(win, web);
+    assert.deepEqual(external, [], 'an ordinary click in edit mode places the caret instead of opening the link');
+    web.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
     assert.deepEqual(external, ['https://example.com']);
+    RVApp.setEditPreview(false);
+    const links = doc.querySelectorAll('#preview a');
     RVApp.el.editor.value += '\nDraft';
     RVApp.el.editor.dispatchEvent(new win.Event('input', { bubbles: true }));
     harness.click(win, links[1]);
@@ -1050,6 +1059,7 @@ test('native read-only provider documents choose a save destination and then reu
 
 test('in-document links follow GitHub heading ids', async function (t) {
   if (skipIfNoDom(t)) return;
+  RVApp.setEditPreview(false);
   await open('[Go](#install)\n\n# Intro\n\n' + 'text\n\n'.repeat(40) + '## Install\n\nhere');
   const link = doc.querySelector('#preview a[href="#install"]');
   let scrolled = null;

@@ -86,6 +86,7 @@
         script.remove();
         requested[name] = true;
         waiting.forEach(function (retry, pending) { if (pending.isConnected) retry(); });
+        if (deps.onLanguageLoad) deps.onLanguageLoad(waiting.keys());
         waiting.clear();
       };
       // Leave it un-highlighted rather than retrying on every keystroke.

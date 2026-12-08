@@ -34,12 +34,12 @@ test('appearance preview, cancel, reset and focus preserve the document and save
   a.click('appearanceCancel');
   assert.equal(a.document.body.style.getPropertyValue('--titlebar-opacity'), '70%');
   assert.equal(a.api.state.font, 16); assert.equal(a.api.state.theme, 'auto');
-  assert.equal(a.document.documentElement.dataset.surface, 'neutral');
+  assert.equal(a.document.documentElement.dataset.surface, 'openit');
   assert.equal(a.document.documentElement.dataset.readingWidth, 'full');
   assert.equal(a.document.activeElement, a.document.getElementById('brandMark'));
   assert.equal(a.api.state.dirty, false); assert.equal(a.api.el.editor.value, '# Original\n\n[Link](https://example.com)');
   a.open(); a.set('accentHex', '#abcdef'); a.click('appearanceReset');
-  assert.equal(a.document.getElementById('accentHex').value, '#0969DA');
+  assert.equal(a.document.getElementById('accentHex').value, '#20834A');
   a.document.getElementById('appearanceApply').focus();
   a.document.dispatchEvent(new a.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
   assert.equal(a.document.activeElement.id, 'appearanceClose');
@@ -103,6 +103,19 @@ test('appearance applies persistently, validates HEX and keeps standard links in
   assert.notEqual(style.getPropertyValue('--document-link'), style.getPropertyValue('--accent'));
   b.open(); b.set('appearanceSurface', 'warm'); b.click('appearanceReset'); b.click('appearanceCancel');
   assert.equal(b.document.documentElement.dataset.surface, 'cool', 'cancel also reverses restore-defaults preview');
+});
+
+test('a saved pre-Openit appearance keeps its theme, surface and accent', async t => {
+  const saved = JSON.stringify({ accent: '#0969da', surface: 'neutral', density: 'compact', opacity: 85 });
+  const storage = new Map([['rv.settings', '{"theme":"dark"}'], ['rv.appearance', saved]]);
+  const a = await load(t, storage); if (!a) return;
+  assert.equal(a.api.state.theme, 'dark');
+  assert.equal(a.document.documentElement.dataset.surface, 'neutral');
+  assert.equal(a.document.documentElement.dataset.density, 'compact');
+  assert.equal(a.document.body.style.getPropertyValue('--titlebar-opacity'), '85%');
+  a.open();
+  assert.equal(a.document.getElementById('accentHex').value, '#0969DA');
+  assert.equal(storage.get('rv.appearance'), saved);
 });
 
 function luminance(color) { const c = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4); return c[0]*.2126+c[1]*.7152+c[2]*.0722; }

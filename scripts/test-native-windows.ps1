@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 New-Item native-test-results -ItemType Directory -Force | Out-Null
-$installer = (Get-ChildItem src-tauri/target/release/bundle/nsis/*setup.exe | Select-Object -First 1).FullName
+$installer = (Get-ChildItem src-tauri/target/release/bundle/nsis/Openit_*setup.exe | Select-Object -First 1).FullName
 if (!$installer) { throw 'Native NSIS installer missing' }
-$installDir = Join-Path $env:RUNNER_TEMP 'README-Viewer-Native-Smoke'
+$installDir = Join-Path $env:RUNNER_TEMP 'Openit-Native-Smoke'
 $progId = 'io.github.readmeviewer.viewer.Document'
 $extensions = @('.md', '.json', '.ini', '.conf', '.py', '.dart', '.ts', '.go', '.rs', '.html', '.svg')
 $originalDefaults = @{}
@@ -15,6 +15,13 @@ if ($install.ExitCode -ne 0) { throw 'Native installation failed' }
 try {
     $app = Get-ChildItem $installDir -Filter '*.exe' | Where-Object Name -NotMatch 'uninstall' | Select-Object -First 1
     if (!$app) { throw 'Installed native executable missing' }
+    if ((Get-Item -LiteralPath $installer).VersionInfo.ProductName -cne 'Openit') { throw 'Installer name is not Openit' }
+    $legacyInstallerKey = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\README Viewer'
+    if ([Microsoft.Win32.Registry]::GetValue($legacyInstallerKey, 'DisplayName', $null) -cne 'Openit') {
+        throw 'Openit did not preserve the NSIS upgrade registry key'
+    }
+    $appName = [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\Software\Classes\$progId", '', $null)
+    if ($appName -cne 'Openit') { throw 'Incorrect Open with display name' }
     foreach ($extension in $extensions) {
         $key = "HKEY_CURRENT_USER\Software\Classes\$extension"
         $candidate = [Microsoft.Win32.Registry]::GetValue("$key\OpenWithProgids", $progId, $null)
@@ -40,6 +47,7 @@ try {
             if ($process.MainWindowHandle -ne 0) { break }
         }
         if ($process.MainWindowHandle -eq 0) { throw 'Native window never appeared' }
+        if ($process.MainWindowTitle -cnotmatch '(^| — )Openit$') { throw "Incorrect window title: $($process.MainWindowTitle)" }
         Add-Type -AssemblyName System.Drawing
         Add-Type -AssemblyName System.Windows.Forms
         $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds

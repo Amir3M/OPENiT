@@ -37,6 +37,11 @@ async function prepare() {
         !highlight.getLanguage(path.basename(source, '.min.js')))
     });
   }
+  const branding = 'docs/brand-concepts';
+  await mkdir(path.join(output, branding), { recursive: true });
+  for (const name of ['openit-icon.svg', 'openit-logo.svg']) {
+    await cp(path.join(root, branding, name), path.join(output, branding, name));
+  }
   // The bundled bridge replaces its build-only source; runtime assets and licenses stay intact.
   await rm(path.join(output, 'src/native-entry.js'));
   let html = await readFile(path.join(root, 'index.html'), 'utf8');

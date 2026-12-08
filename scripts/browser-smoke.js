@@ -25,6 +25,234 @@ function pdfFixture() {
     'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
 }
 
+async function checkDirectPreviewEditing(page) {
+  await page.setViewportSize({ width: 1050, height: 760 });
+  await page.evaluate(() => {
+    RV.I18n.setLocale('en');
+    RVApp.applyLocale();
+    RVApp.setMode('preview');
+    RVApp.setDoc('**bold**', 'visual-edit.md');
+    RVApp.setEditPreview(true);
+  });
+  const paragraph = page.locator('#preview p').first();
+  await paragraph.locator('strong').evaluate(node => {
+    node.parentElement.focus();
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const selection = window.getSelection();
+    selection.removeAllRanges(); selection.addRange(range);
+  });
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('First');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Second');
+  assert.equal(await page.locator('#editor').inputValue(), 'First\n\nSecond', 'typing continues in a real new paragraph');
+  assert.deepEqual(await page.locator('#preview p').allTextContents(), ['First', 'Second']);
+
+  await page.keyboard.press('/');
+  await page.locator('#previewInsertTools').waitFor();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  const table = page.locator('#preview table');
+  assert.equal(await table.locator('tr').count(), 2);
+  assert.equal(await table.locator('th').count(), 2);
+  await page.keyboard.type('Title');
+  assert.equal(await table.locator('th').first().textContent(), 'Title');
+  await page.getByRole('button', { name: 'Add row' }).click();
+  assert.equal(await table.locator('tr').count(), 3);
+  await page.getByRole('button', { name: 'Add column' }).click();
+  assert.equal(await table.locator('th').count(), 3);
+  await page.keyboard.press('Control+z');
+  assert.equal(await table.locator('th').count(), 2);
+  const withTask = 'Intro\n\n- [ ] First task\n\nAfter.';
+  await page.evaluate(value => RVApp.setDoc(value, 'task-edit.md'), withTask);
+  const list = page.locator('#preview ul.contains-task-list');
+  async function selectTaskStart() {
+    await list.locator('li').first().evaluate(node => {
+      node.closest('[data-preview-text-editor]').focus();
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode;
+        const start = text.data.indexOf('First task');
+        if (start < 0) continue;
+        const selection = window.getSelection(), range = document.createRange();
+        range.setStart(text, start); range.collapse(true);
+        selection.removeAllRanges(); selection.addRange(range);
+        break;
+      }
+    });
+  }
+  await selectTaskStart();
+  await page.keyboard.press('Backspace');
+  assert.equal(await page.locator('#editor').inputValue(), withTask.replace('[ ] ', ''), 'Backspace at a task label removes its checkbox');
+  await page.keyboard.press('Control+z');
+  assert.equal(await page.locator('#editor').inputValue(), withTask);
+  await selectTaskStart();
+  await page.keyboard.press('/');
+  await page.locator('#previewInsert-task').click();
+  assert.equal(await list.count(), 1, 'a second task stays in the same list');
+  assert.equal(await list.locator('li').count(), 2);
+  const beforeDelete = await page.locator('#editor').inputValue();
+  const intro = page.locator('#preview > p').filter({ hasText: 'Intro' });
+  await intro.hover();
+  await intro.locator('.preview-delete-block').click();
+  assert.doesNotMatch(await page.locator('#editor').inputValue(), /Intro/);
+  assert.match(await page.locator('#editor').inputValue(), /After\.$/);
+  await page.keyboard.press('Control+z');
+  assert.equal(await page.locator('#editor').inputValue(), beforeDelete);
+  await page.evaluate(() => RVApp.setEditPreview(false));
+  assert.equal(await page.locator('#preview [data-preview-text-editor], #preview .preview-table-tools, #preview .preview-delete-block').count(), 0);
+}
+
+async function checkReadingMarks(page) {
+  const name = 'annotations.md', source = 'alpha **beta** gamma\n\nمتن مهم\n\n```protobuf\nsyntax = "proto3";\n```';
+  const open = () => page.locator('#fileInput').setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(source) });
+  const select = (paragraph, start, end) => page.locator('#preview p').nth(paragraph).evaluate((node, [start, end]) => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let offset = 0, started = false;
+    while (walker.nextNode()) {
+      const text = walker.currentNode, next = offset + text.length;
+      if (!started && start < next) { range.setStart(text, start - offset); started = true; }
+      if (end <= next) { range.setEnd(text, end - offset); break; }
+      offset = next;
+    }
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }, [start, end]);
+  const menu = page.locator('#readingMarks');
+  const marked = page.locator('#preview [data-rv-reading-mark]');
+  const marks = () => page.evaluate(() => Array.from(document.querySelectorAll('#preview [data-rv-reading-mark]'),
+    node => [node.textContent, node.dataset.rvReadingMark]));
+  const choose = type => menu.locator('[data-reading-mark="' + type + '"]').click();
+
+  await page.setViewportSize({ width: 1050, height: 760 });
+  await open();
+  await page.locator('#preview p').first().waitFor();
+  await page.evaluate(() => RVApp.setReadingFocus(true));
+  await select(0, 0, 10);
+  await choose('highlight');
+  await select(0, 6, 16);
+  await choose('underline');
+  const bold = await page.locator('#preview strong').boundingBox();
+  await page.mouse.move(bold.x + 1, bold.y + bold.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bold.x + bold.width - 1, bold.y + bold.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await choose('strike');
+  assert.deepEqual(await marks(), [['alpha ', 'highlight'], ['beta', 'highlight underline strike'], [' gamma', 'underline']]);
+  assert.equal(await page.locator('#preview strong span').evaluate(node => getComputedStyle(node).textDecorationLine), 'underline line-through');
+
+  await select(0, 7, 9);
+  await choose('clear');
+  const expected = [['alpha ', 'highlight'], ['b', 'highlight underline strike'], ['a', 'highlight underline strike'], [' gamma', 'underline']];
+  assert.deepEqual(await marks(), expected, 'clearing the selection preserves marks outside it');
+  await page.keyboard.press('Control+z');
+  assert.deepEqual(await marks(), [['alpha ', 'highlight'], ['beta', 'highlight underline strike'], [' gamma', 'underline']]);
+  await page.keyboard.press('Control+Shift+z');
+  assert.deepEqual(await marks(), expected);
+  assert.equal(await page.locator('#editor').inputValue(), source);
+  assert.equal(await page.evaluate(() => RVApp.state.dirty), false);
+
+  await select(0, 0, 5);
+  await menu.waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.isVisible(), false);
+  assert.equal(await page.evaluate(() => RVApp.state.readingFocus), true);
+  await page.keyboard.press('Control+Shift+f');
+  await page.locator('#findInput').fill('beta');
+  assert.equal(await page.locator('#findCount').textContent(), '1 / 1');
+  await page.locator('#findClose').click();
+  assert.deepEqual(await marks(), expected, 'find and clear find both preserve reading marks');
+
+  const code = page.locator('#preview pre code.hljs');
+  await code.evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await choose('highlight');
+  assert.equal(await code.locator('[data-rv-reading-mark]').first().isVisible(), true);
+
+  await page.reload();
+  await page.waitForFunction(() => window.RVApp && RVApp.state.ready);
+  await page.evaluate(() => RVApp.setMode('preview'));
+  await open();
+  await marked.first().waitFor();
+  assert.deepEqual((await marks()).slice(0, expected.length), expected, 'reopening the file restores the marks');
+  await code.locator('[data-rv-reading-mark]').first().waitFor();
+  await page.evaluate(value => RVApp.newTab(value, 'different.md'), source);
+  assert.equal(await marked.count(), 0, 'a different file starts without marks');
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => { RV.I18n.setLocale('fa'); RVApp.applyLocale(); });
+  await select(1, 0, 7);
+  await menu.waitFor();
+  assert.equal(await menu.getByRole('button', { name: 'پاک‌کردن علامت‌ها' }).count(), 1);
+  assert.ok(await menu.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+  }), 'the Persian selection menu fits on a narrow screen');
+  await choose('highlight');
+  assert.deepEqual(await marks(), [['متن مهم', 'highlight']]);
+}
+
+async function checkMarksSurviveEdits(page) {
+  const source = 'Intro **beta** after.';
+  const renamed = 'Longer introduction **beta** after.';
+  const edited = 'Longer introduction **notable** after.';
+  async function open(value) {
+    await page.evaluate(text => {
+      RVApp.setMode('preview');
+      RVApp.setEditPreview(false);
+      RVApp.setDoc(text, 'mark-edits.md', { path: 'C:/annotation-check/mark-edits.md' });
+    }, value);
+  }
+  async function selectWord(editable) {
+    await page.locator('#preview strong').evaluate((node, edit) => {
+      if (edit) node.closest('[data-preview-text-editor]').focus();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = window.getSelection();
+      selection.removeAllRanges(); selection.addRange(range);
+    }, editable);
+  }
+  async function verify(text) {
+    await page.waitForFunction(expected => {
+      const marks = document.querySelectorAll('#preview strong [data-rv-reading-mark~="highlight"][data-rv-reading-mark~="underline"]');
+      return Array.from(marks, node => node.textContent).join('') === expected;
+    }, text);
+  }
+
+  await page.setViewportSize({ width: 1050, height: 760 });
+  await open(source);
+  for (const type of ['highlight', 'underline']) {
+    await selectWord(false);
+    await page.locator('#readingMarks [data-reading-mark="' + type + '"]').click();
+  }
+  await verify('beta');
+  assert.equal(await page.locator('#editor').inputValue(), source, 'marking leaves Markdown unchanged');
+
+  await page.evaluate(() => RVApp.setMode('split'));
+  await page.locator('#editor').fill(renamed);
+  await verify('beta');
+  await page.evaluate(() => { RVApp.setMode('preview'); RVApp.setEditPreview(true); });
+  await selectWord(true);
+  await page.keyboard.type('notable');
+  assert.equal(await page.locator('#editor').inputValue(), edited);
+  await page.evaluate(() => RVApp.setEditPreview(false));
+  await verify('notable');
+
+  await page.reload();
+  await page.waitForFunction(() => window.RVApp && RVApp.state.ready);
+  await open(edited);
+  await verify('notable');
+}
+
 async function checkPdfTabs(browser) {
   const http = require('node:http');
   const { preparePdfReader } = require('./prepare-tauri-assets');
@@ -581,7 +809,10 @@ async function checkPdfTabs(browser) {
         header.clientHeight < 115 && document.documentElement.scrollWidth <= innerWidth), 'desktop header remains two rows');
     }
     await checkPdfTabs(browser);
+    await checkDirectPreviewEditing(page);
+    await checkReadingMarks(page);
+    await checkMarksSurviveEdits(page);
     assert.deepEqual(errors, []);
-    console.log('Chromium smoke test passed: offline open, Persian/CRLF, task editing, responsive layout, HTML export, structured and PDF previews.');
+    console.log('Chromium smoke test passed: offline open, Persian/CRLF, task editing, responsive layout, HTML export, structured and PDF previews, direct editing, reading marks.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

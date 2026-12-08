@@ -1,6 +1,6 @@
-# Native application
+# Openit native application
 
-Version 1.2.0 uses Tauri 2 for Windows, Linux and Android. The existing HTML application also
+Openit uses Tauri 2 for Windows, Linux and Android. The HTML application also
 runs directly in a browser. Native builds bundle their frontend locally and do not launch a
 browser for document editing. External links may open your browser; remote images need network
 access.
@@ -11,7 +11,7 @@ Open a Markdown, source or configuration file with **Open**, make changes, then 
 location. On desktop, Save writes back to the opened file. On Android, the file returned by
 Open has read-only access: your first Save asks for a destination and writes a copy, leaving the
 source file unchanged. Later saves update that chosen copy. The Windows installer registers
-README Viewer as an **Open with** option for Markdown, configuration and common source extensions.
+Openit as an **Open with** option for Markdown, configuration and common source extensions.
 The Linux launcher advertises supported MIME types and passes the selected file to the app.
 Integrate the AppImage with your desktop to expose its launcher in the file manager.
 Drop a document onto the desktop window to open it. Save changes before replacing a document
@@ -125,6 +125,12 @@ npm run native:build -- --bundles deb,appimage
 Desktop bundles appear under `src-tauri/target/release/bundle/`. Tauri automatically runs
 `native:prepare` before development and production builds to generate `native-dist/`.
 
+The Windows NSIS package uses the project’s Tauri installer template to keep the registry keys
+used by earlier installers. When upgrading Tauri, compare the pinned template against its
+upstream counterpart and retain the legacy key definitions. The Linux platform config retains
+the product key that Tauri uses for the Debian package and desktop entry paths. The desktop
+template sets the visible launcher name to Openit.
+
 For the Android debug Preview:
 
 ```bash
@@ -133,8 +139,8 @@ npm run android:configure
 CARGO_PROFILE_DEV_OPT_LEVEL=s CARGO_PROFILE_DEV_CODEGEN_UNITS=1 npm run android:build -- --ci --debug --apk --split-per-abi --target aarch64 x86_64
 ```
 
-`android:configure` normalizes the generated project's compile and target SDK to stable Android
-SDK 36. Run it after initialization, because the current CLI generates SDK 37 settings. These
+`android:configure` sets the generated project's compile and target SDK to stable Android SDK 36
+and refreshes its Openit launcher name and icon. Run it after initialization. These
 commands build the debug Preview APK; they are not a production Play Store release setup.
 
 Generated Android outputs are under `src-tauri/gen/android/app/build/outputs/`. The old Java
@@ -150,7 +156,7 @@ Package size budgets and the UI audit are documented in [size and UI checks](siz
 
 ## Validation status
 
-The [native release workflow](https://github.com/k1nosraty/readme-viewer/actions/workflows/native.yml)
+The [native build workflow](https://github.com/Amir3M/OPENiT/actions/workflows/native.yml)
 runs unit and browser checks, Linux installed-app open/edit/save/uninstall checks, Windows
 install/window-launch/uninstall checks, and Android APK signature/install/launch checks before publication. Its Android emulator test verifies
 Persian task-list editing, full-width Preview, edit preservation through rotation, and the unsaved-

@@ -20,7 +20,8 @@ dependencies {
 }
 tasks.register('copyWebAssets', Copy) {
     from '../..'
-    include 'index.html', 'app.js', 'styles.css', 'src/**', 'vendor/**'
+    include 'index.html', 'app.js', 'styles.css', 'src/**', 'vendor/**',
+            'docs/brand-concepts/openit-icon.svg', 'docs/brand-concepts/openit-logo.svg'
     into 'src/main/assets'
     inputs.file '../../scripts/prepare-android-assets.js'
     doLast {

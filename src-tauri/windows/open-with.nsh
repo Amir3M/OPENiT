@@ -1,4 +1,5 @@
 !define RV_DOCUMENT_PROGID "io.github.readmeviewer.viewer.Document"
+!define RV_LEGACY_PRODUCT_NAME "README Viewer"
 
 !macro RV_OPEN_WITH_EXTENSIONS operation
   !insertmacro ${operation} ".md"
@@ -94,7 +95,28 @@
   DeleteRegKey /ifempty HKCU "Software\Classes\${extension}"
 !macroend
 
+!macro RV_RENAME_SHORTCUT folder
+  !insertmacro IsShortcutTarget "${folder}\${RV_LEGACY_PRODUCT_NAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 = 1
+    ${If} ${FileExists} "${folder}\${PRODUCTNAME}.lnk"
+      !insertmacro IsShortcutTarget "${folder}\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+      Pop $0
+      ${If} $0 = 1
+        Delete "${folder}\${RV_LEGACY_PRODUCT_NAME}.lnk"
+      ${EndIf}
+    ${Else}
+      Rename "${folder}\${RV_LEGACY_PRODUCT_NAME}.lnk" "${folder}\${PRODUCTNAME}.lnk"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
+  ; Keep the existing shortcuts installed by the previous brand on in-place upgrades.
+  Push $0
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS"
+  !insertmacro RV_RENAME_SHORTCUT "$DESKTOP"
+  Pop $0
   WriteRegStr HKCU "Software\Classes\${RV_DOCUMENT_PROGID}" "" "${PRODUCTNAME}"
   WriteRegStr HKCU "Software\Classes\${RV_DOCUMENT_PROGID}\DefaultIcon" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0"
   WriteRegStr HKCU "Software\Classes\${RV_DOCUMENT_PROGID}\shell\open\command" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""

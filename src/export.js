@@ -129,7 +129,7 @@
       '<head>',
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
-      '<meta name="generator" content="README Viewer">',
+      '<meta name="generator" content="Openit">',
       '<title>' + title + '</title>',
       '<style>',
       BASE_CSS,

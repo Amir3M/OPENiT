@@ -2,7 +2,7 @@
 name = "readme-viewer"
 version = "2.1.0"
 description = "An offline viewer for Markdown, source code and configuration files"
-authors = ["README Viewer contributors"]
+authors = ["Openit contributors"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.90"

@@ -4,9 +4,17 @@
   var RV = window.RV = window.RV || {}, api, snapshot, returnFocus;
   var fontFields = ['fontLatin', 'fontPersian', 'fontUi'];
   var fontCatalog = [], fontKeys = new Set(), fontLoad, fontInput, suggestions, selectedFont = 0, fontPreviewTimer;
-  var defaults = { accent: '#0969da', surface: 'neutral', density: 'comfortable', opacity: 70, standardLinks: false, fonts: { latin: '', persian: '', ui: '' } };
-  var presets = [['blue', '#0969da'], ['emerald', '#12805c'], ['teal', '#087f8c'], ['violet', '#8250df'],
+  var defaults = { accent: '#20834a', surface: 'openit', density: 'comfortable', opacity: 70, standardLinks: false, fonts: { latin: '', persian: '', ui: '' } };
+  var presets = [['openit', defaults.accent], ['blue', '#0969da'], ['emerald', '#12805c'], ['teal', '#087f8c'], ['violet', '#8250df'],
     ['indigo', '#5364cf'], ['orange', '#ce620e'], ['rose', '#c93671'], ['copper', '#a45a37']];
+  var surfaceKeys = ['--bg', '--bg-subtle', '--bg-inset', '--border', '--border-muted', '--border-strong'];
+  var overrideKeys = surfaceKeys.concat([
+    '--bg-hover', '--bg-active', '--fg', '--fg-muted', '--fg-subtle', '--disabled-fg', '--editor-bg',
+    '--popover-bg', '--dialog-bg', '--tab-bg', '--tab-active-bg', '--code-bg', '--code-bar',
+    '--accent', '--accent-ink', '--accent-hover', '--accent-fg', '--accent-subtle', '--tab-indicator',
+    '--selection-bg', '--document-link', '--document-link-ink'
+  ]);
+  // Keep the existing surface options available for profiles that have chosen them.
   var palettes = {
     light: {
       neutral: ['#ffffff', '#f6f8fa', '#eaeef2', '#d1d9e0', '#dfe5ea', '#afb8c1'],
@@ -28,7 +36,7 @@
   function normalize(value) {
     value = value && typeof value === 'object' ? value : {};
     return { accent: hex(value.accent) || defaults.accent,
-      surface: ['warm', 'cool'].indexOf(value.surface) >= 0 ? value.surface : 'neutral',
+      surface: ['neutral', 'warm', 'cool'].indexOf(value.surface) >= 0 ? value.surface : defaults.surface,
       density: value.density === 'compact' ? 'compact' : 'comfortable',
       opacity: Number.isInteger(value.opacity) && value.opacity >= 0 && value.opacity <= 100 ? value.opacity : defaults.opacity,
       standardLinks: value.standardLinks === true, fonts: RV.Fonts.normalize(value.fonts) };
@@ -49,25 +57,58 @@
     for (var i = 0; i <= 100; i++) {
       var color = mix(base, dark ? '#ffffff' : '#000000', i / 100);
       var selected = mix(p[0], color, dark ? .14 : .08);
-      if ([p[0], p[1], p[2], selected].every(function (bg) { return contrast(color, bg) >= 4.5; })) return color;
+      if (p.concat(selected).every(function (bg) { return contrast(color, bg) >= 4.5; })) return color;
     }
     return dark ? '#ffffff' : '#000000';
   }
   function apply() {
     var root = document.documentElement, dark = root.dataset.theme === 'dark';
-    var p = palettes[dark ? 'dark' : 'light'][prefs.surface];
-    var raw = dark && prefs.accent === defaults.accent ? '#4493f8' : prefs.accent;
-    var accent = readable(raw, p, dark), vars = {
-      '--accent': accent, '--accent-hover': mix(accent, dark ? '#ffffff' : '#000000', .1),
-      '--accent-fg': contrast(accent, '#ffffff') >= contrast(accent, '#04121f') ? '#ffffff' : '#04121f',
-      '--accent-subtle': mix(p[0], accent, dark ? .14 : .08),
-      '--document-link': prefs.standardLinks ? readable(dark ? '#4493f8' : '#0969da', p, dark) : accent,
-      '--fg-muted': readable(dark ? '#9198a1' : '#59636e', p, dark),
-      '--fg-subtle': readable(dark ? '#7d8590' : '#6e7781', p, dark),
-      '--code-bg': p[1], '--code-bar': mix(p[1], p[2], .5)
-    };
-    ['--bg', '--bg-subtle', '--bg-inset', '--border', '--border-muted', '--border-strong'].forEach(function (key, i) { vars[key] = p[i]; });
-    Object.keys(vars).forEach(function (key) { root.style.setProperty(key, vars[key]); });
+    var modePalettes = palettes[dark ? 'dark' : 'light'];
+    var p = modePalettes[prefs.surface], customAccent = prefs.accent !== defaults.accent;
+    overrideKeys.forEach(function (key) { root.style.removeProperty(key); });
+    if (p || customAccent || prefs.standardLinks) {
+      var backgrounds = p && p.slice(0, 3);
+      if (!backgrounds) {
+        var defaultsCss = getComputedStyle(root);
+        backgrounds = ['--bg', '--bg-subtle', '--bg-inset', '--popover-bg', '--dialog-bg', '--editor-bg', '--tab-active-bg'].map(function (key) {
+          return hex(defaultsCss.getPropertyValue(key));
+        }).filter(Boolean);
+        if (!backgrounds.length) backgrounds = modePalettes.neutral.slice(0, 3);
+      }
+      var vars = {};
+      if (p || customAccent) {
+        var raw = dark && prefs.accent === defaults.accent ? '#aaf36f' :
+          dark && prefs.accent === '#0969da' ? '#4493f8' : prefs.accent;
+        var accent = readable(raw, backgrounds, dark);
+        var ink = contrast(accent, '#ffffff') >= contrast(accent, '#04121f') ? '#ffffff' : '#04121f';
+        if (contrast(accent, ink) < 4.5) ink = '#000000';
+        var hover = mix(accent, dark ? '#ffffff' : '#000000', .1);
+        vars = {
+          '--accent': accent, '--accent-ink': accent,
+          '--accent-hover': contrast(hover, ink) >= 4.5 ? hover : accent,
+          '--accent-fg': ink, '--accent-subtle': mix(backgrounds[0], accent, dark ? .14 : .08),
+          '--tab-indicator': accent, '--selection-bg': mix(backgrounds[0], accent, .26)
+        };
+      }
+      if (p) {
+        surfaceKeys.forEach(function (key, i) { vars[key] = p[i]; });
+        var neutral = dark ? '177, 186, 196' : '129, 139, 152';
+        Object.assign(vars, {
+          '--fg': dark ? '#e6edf3' : '#1f2328',
+          '--fg-muted': readable(dark ? '#9198a1' : '#59636e', backgrounds, dark),
+          '--fg-subtle': readable(dark ? '#7d8590' : '#6e7781', backgrounds, dark),
+          '--disabled-fg': dark ? '#9198a1' : '#6e7781',
+          '--bg-hover': 'rgba(' + neutral + ', .12)', '--bg-active': 'rgba(' + neutral + ', .2)',
+          '--popover-bg': p[0], '--dialog-bg': p[0], '--editor-bg': p[0],
+          '--tab-bg': 'transparent', '--tab-active-bg': mix(p[2], vars['--accent'], .12),
+          '--code-bg': p[1], '--code-bar': mix(p[1], p[2], .5)
+        });
+      }
+      if (prefs.standardLinks) {
+        vars['--document-link-ink'] = vars['--document-link'] = readable(dark ? '#4493f8' : '#0969da', backgrounds, dark);
+      }
+      Object.keys(vars).forEach(function (key) { root.style.setProperty(key, vars[key]); });
+    }
     root.dataset.surface = prefs.surface; root.dataset.density = prefs.density;
     applyOpacity();
     RV.Fonts.apply(prefs.fonts);

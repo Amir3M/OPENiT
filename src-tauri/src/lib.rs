@@ -418,5 +418,5 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("failed to run README Viewer");
+        .expect("failed to run Openit");
 }

@@ -1,0 +1,61 @@
+/* The guide sits over the reading pane and never intercepts text selection. */
+.pane-preview { position: relative; }
+.reading-line-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.reading-line-guide, .reading-line-current { position: absolute; color: var(--accent); }
+.reading-line-current {
+  background: var(--accent);
+  opacity: .085;
+  border-radius: 4px;
+}
+.reading-line-controls {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-end: 12px;
+  z-index: 2;
+  display: flex;
+  max-inline-size: calc(100% - 24px);
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  box-shadow: var(--shadow-md);
+}
+.reading-line-status { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; }
+.reading-line-label.is-current { color: var(--accent); font-weight: 600; }
+.reading-line-label.is-next { color: var(--fg-muted); }
+.reading-line-overlay .reading-line-bookmark {
+  position: absolute;
+  height: 22px;
+  padding: 0;
+  pointer-events: auto;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--border-muted);
+}
+.reading-line-overlay .reading-line-bookmark:hover { background: var(--accent-subtle); }
+.reading-line-overlay .reading-line-bookmark:focus-visible { outline-offset: 0; }
+.reading-line-bookmark svg { max-width: 100%; }
+.reading-line-bookmark[aria-pressed="true"] svg { fill: currentColor; }
+.reading-line-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+#bookmarkList .reading-line-jump { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#bookmarkList .reading-line-remove {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 6px;
+  padding: 0;
+  place-items: center;
+  border-radius: var(--r-sm);
+  color: var(--fg-muted);
+}
+@media print {
+  .reading-line-overlay, .reading-line-controls { display: none !important; }
+}

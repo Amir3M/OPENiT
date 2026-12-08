@@ -14,7 +14,8 @@ unzip -l "$apk" | grep 'lib/x86_64/' > /dev/null
 build_tools="$ANDROID_HOME/build-tools/35.0.0"
 "$build_tools/apksigner" verify --verbose --print-certs "$apk" > native-test-results/android-signature.txt
 package=$("$build_tools/aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
-test -n "$package"
+test "$package" = "$(node -p "require('./src-tauri/tauri.conf.json').identifier")"
+"$build_tools/aapt" dump badging "$apk" | grep -Fx "application-label:'Openit'" > /dev/null
 package_metadata=$("$build_tools/aapt" dump badging "$apk" | sed -n '/^package: /p')
 # New Tauri-generated output is the only accepted APK source.
 unzip -l "$apk" | tee native-test-results/android-apk-files.txt | grep -E 'lib/(x86_64|arm64-v8a)/lib[^/]+\.so'
@@ -50,7 +51,7 @@ version=$(node -p "require('./package.json').version")
 # Publish each architecture separately to avoid downloading unused native libraries.
 package_apk() {
   local source="$1" architecture="$2"
-  local output="README-Viewer-$version-Android-$architecture-Debug-Preview.apk"
+  local output="Openit-$version-Android-$architecture-Debug-Preview.apk"
   "$build_tools/apksigner" verify "$source"
   local metadata
   metadata=$("$build_tools/aapt" dump badging "$source" | sed -n '/^package: /p')

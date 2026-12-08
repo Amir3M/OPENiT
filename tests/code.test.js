@@ -114,9 +114,18 @@ test('preview editing updates only the selected source range and supports undo',
   assert.equal(viewer.el.editor.value, '; note\n[View]\nstyle = system\nstyle=light');
 
   viewer.setDoc('# Heading\n\nBody here.\n\n- [ ] Task\n', 'README.md');
-  document.querySelectorAll('#preview .preview-edit-tools button')[1].click();
-  assert.equal(input.value, 'Body here.');
-  submit('Changed **body**.');
+  viewer.setMode('preview');
+  viewer.render();
+  const paragraph = document.querySelector('#preview p[data-preview-text-editor]');
+  assert.ok(paragraph);
+  assert.equal(document.querySelectorAll('#preview .preview-edit-control').length, 0);
+  paragraph.focus();
+  const selection = window.getSelection(), range = document.createRange();
+  range.selectNodeContents(paragraph);
+  selection.removeAllRanges(); selection.addRange(range);
+  paragraph.dispatchEvent(new window.InputEvent('beforeinput', {
+    inputType: 'insertText', data: 'Changed **body**.', bubbles: true, cancelable: true
+  }));
   assert.equal(viewer.el.editor.value, '# Heading\n\nChanged **body**.\n\n- [ ] Task\n');
   assert.equal(document.querySelector('#preview strong').textContent, 'body');
   assert.deepEqual(errors, []);

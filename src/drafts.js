@@ -38,6 +38,14 @@
     available: available,
     read: function () { return transaction('readonly', function (store) { return store.get('workspace'); }); },
     write: function (snapshot) { return transaction('readwrite', function (store) { return store.put(snapshot, 'workspace'); }); },
-    clear: function () { return transaction('readwrite', function (store) { return store.delete('workspace'); }); }
+    clear: function () { return transaction('readwrite', function (store) { return store.delete('workspace'); }); },
+    readCatalog: function () { return transaction('readonly', function (store) { return store.get('workspace-catalog'); }); },
+    readWorkspace: function (id) { return transaction('readonly', function (store) { return store.get('workspace:' + id); }); },
+    writeCatalog: function (catalog, id, snapshot) {
+      return transaction('readwrite', function (store) {
+        if (id) store.put(snapshot, 'workspace:' + id);
+        return store.put(catalog, 'workspace-catalog');
+      });
+    }
   };
 }());

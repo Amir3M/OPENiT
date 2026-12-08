@@ -55,6 +55,25 @@ test('reading preferences and task filtering never change the Markdown', async t
   assert.equal(api.state.dirty, false);
 });
 
+test('next-line guide is off by default and shared by toolbar, View menu and Focus', async t => {
+  const storage = new Map();
+  const first = await load(t, storage);
+  function buttons(doc) {
+    return ['#btnNextLineGuide', '#btnNextLineGuideFocus', '[data-command="btnNextLineGuide"]']
+      .map(selector => doc.querySelector(selector));
+  }
+  function pressed(doc) { return buttons(doc).map(button => button.getAttribute('aria-pressed')); }
+  assert.deepEqual(pressed(first.document), ['false', 'false', 'false']);
+  buttons(first.document)[0].click();
+  assert.deepEqual(pressed(first.document), ['true', 'true', 'true']);
+  assert.equal(JSON.parse(storage.get('rv.reading.options')).lineGuide, true);
+  const restored = await load(t, storage);
+  assert.deepEqual(pressed(restored.document), ['true', 'true', 'true']);
+  buttons(restored.document)[1].click();
+  assert.deepEqual(pressed(restored.document), ['false', 'false', 'false']);
+  assert.equal(restored.api.state.dirty, false);
+});
+
 test('reading positions resume by full native document path', async t => {
   const storage = new Map([['rv.reading', JSON.stringify({ 'path:/docs/a.md': { top: 275 } })]]);
   const { api, window } = await load(t, storage);

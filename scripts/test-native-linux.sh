@@ -5,6 +5,7 @@ mkdir -p native-test-results
 package=$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)
 test -n "$package"
 name=$(dpkg-deb -f "$package" Package)
+test "$name" = readme-viewer
 sudo dpkg -i "$package"
 app=$(dpkg -L "$name" | awk '/^\/usr\/bin\// {print; exit}')
 desktop=$(dpkg -L "$name" | awk '/^\/usr\/share\/applications\/.*\.desktop$/ {print; exit}')
@@ -67,6 +68,7 @@ try:
     desktop=os.environ['NATIVE_TEST_DESKTOP']
     config=configparser.ConfigParser(interpolation=None)
     config.read(desktop)
+    assert config['Desktop Entry']['Name'] == 'Openit'
     mime_types=config['Desktop Entry']['MimeType'].split(';')
     assert {'text/markdown','application/json','text/plain','text/x-python','application/vnd.dart','text/x-go','text/rust','text/html','image/svg+xml'}.issubset(mime_types)
     with tempfile.TemporaryDirectory() as directory:

@@ -5,7 +5,7 @@
   var menuButton, nav, toolbar, tocButton, overflowButton, overflowPanel, toolbarGroups, rankedGroups;
   var allTabsButton, allTabsPanel, menuCategories;
   var toolbarPrefs = { show: true, hidden: [] };
-  var toolbarKeys = ['files', 'navigation', 'modes', 'editing', 'previewFormat', 'direction', 'font', 'appearance', 'theme', 'wrap', 'sync', 'export', 'help'];
+  var toolbarKeys = ['files', 'navigation', 'modes', 'editing', 'lineGuide', 'previewFormat', 'direction', 'font', 'appearance', 'theme', 'wrap', 'sync', 'export', 'help'];
   function hideSub(focus) {
     if (!openSub) return;
     var trigger = openSub; openSub = null;

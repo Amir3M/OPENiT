@@ -1,5 +1,5 @@
 /*
- * app.js — README Viewer application shell.
+ * app.js — Openit application shell.
  *
  * Responsibilities: DOM wiring, application state, settings persistence, file I/O and the render
  * pipeline. Everything that can be reasoned about without a DOM lives in src/ and is unit tested:
@@ -101,12 +101,79 @@
 
   // Document fields belong to a tab; display preferences remain application-wide.
   var tabs = [], activeTab = null, nextTabId = 1;
+  var sessionList = [], sessionFilter = '', nextSessionId = 1;
+  var workspaceOperation = null, workspaceEpoch = 0;
   var manualBaseUrl = '';
   var mobileSidebar = false;
   var documentFields = ['handle', 'name', 'saved', 'dirty', 'needsSave', 'hasDocument', 'bom', 'eol',
     'encoding', 'diskBytes', 'baseUrl', 'autoBase', 'folder', 'tocFilter', 'format', 'formatOverride', 'draftName'];
 
   function tabText(key, fallback) { var value = t(key); return value === key ? fallback : value; }
+  function sessionFor(id) { return sessionList.find(function (session) { return session.id === id; }); }
+  function visibleTabs() {
+    return sessionFilter ? tabs.filter(function (tab) { return tab.group === sessionFilter; }) : tabs;
+  }
+  function sessionGroups() {
+    return { active: sessionFilter, items: sessionList.map(function (session) {
+      return { id: session.id, name: session.name };
+    }), tabGroup: activeTab && activeTab.group || '', hasTab: !!activeTab };
+  }
+  function restoreSessionGroups(data) {
+    var ids = new Set();
+    sessionList = (data && Array.isArray(data.items) ? data.items : []).reduce(function (result, item) {
+      if (!item || typeof item.id !== 'string' || !/^session-[a-zA-Z0-9-]+$/.test(item.id) || ids.has(item.id)) return result;
+      var name = normalizeTabTitle(item.name);
+      if (!name) return result;
+      ids.add(item.id); result.push({ id: item.id, name: name });
+      return result;
+    }, []);
+    sessionFilter = ''; nextSessionId = 1;
+    tabs.forEach(function (tab) { if (!sessionFor(tab.group)) tab.group = ''; });
+  }
+  function availableSessionName(name, id) {
+    return name && !sessionList.some(function (session) {
+      return session.id !== id && session.name.toLowerCase() === name.toLowerCase();
+    });
+  }
+  function sessionsChanged() {
+    renderTabs();
+    if (RV.Reading) RV.Reading.workspaceChanged();
+  }
+  function selectSession(id) {
+    if (pendingSave || pendingDiscard || (id && !sessionFor(id))) return false;
+    sessionFilter = id || '';
+    if (activeTab && visibleTabs().indexOf(activeTab) < 0) {
+      var first = visibleTabs()[0];
+      if (first) switchTab(first.id, true);
+      else if (tabs.length === 1 && !activeTab.group && !state.hasDocument && !activeTab.customTitle && !el.editor.value) {
+        activeTab.group = sessionFilter;
+      } else newTab();
+    }
+    sessionsChanged();
+    return true;
+  }
+  function createSession(value) {
+    var name = normalizeTabTitle(value);
+    if (workspaceOperation || pendingSave || pendingDiscard || !availableSessionName(name)) return false;
+    var id;
+    do { id = 'session-' + nextSessionId++; } while (sessionFor(id));
+    sessionList.push({ id: id, name: name });
+    return selectSession(id);
+  }
+  function renameSession(id, value) {
+    var session = sessionFor(id), name = normalizeTabTitle(value);
+    if (workspaceOperation || !session || !availableSessionName(name, id)) return false;
+    session.name = name;
+    sessionsChanged();
+    return true;
+  }
+  function moveTabToSession(id) {
+    if (workspaceOperation || !activeTab || (id && !sessionFor(id))) return false;
+    activeTab.group = id || '';
+    if (sessionFilter) sessionFilter = activeTab.group;
+    sessionsChanged();
+    return true;
+  }
   function captureTab() {
     if (!activeTab) return;
     documentFields.forEach(function (key) { activeTab[key] = state[key]; });
@@ -280,7 +347,7 @@
     var focus = document.activeElement;
     if (bar.parentNode !== destination) {
       hideTabPreview();
-      var before = inTitlebar ? $('btnAllTabs') : destination === workspace ? $('workspaceActions') : null;
+      var before = inTitlebar ? $('btnAllTabs') : destination === workspace ? workspace.firstElementChild : null;
       destination.insertBefore(bar, before);
       destination.insertBefore(add, state.verticalTabs ? bar : before);
     }
@@ -300,14 +367,20 @@
     placeWorkspaceActions();
   }
   function placeWorkspaceActions() {
-    var actions = $('workspaceActions'), caption = $('captionButtons');
-    var compact = document.documentElement.hasAttribute('data-desktop-titlebar') &&
-      window.innerWidth > 640 && window.innerWidth <= 1000;
-    var destination = compact ? caption.parentNode : $('workspaceBar');
-    if (actions.parentNode === destination) return;
+    var actions = $('workspaceActions'), picker = $('btnWorkspaces');
+    var caption = $('captionButtons'), workspace = $('workspaceBar');
+    var desktop = document.documentElement.hasAttribute('data-desktop-titlebar');
+    var wide = desktop && window.innerWidth > 1000;
+    var compact = desktop && !wide && window.innerWidth > 640;
+    var actionRow = compact ? caption.parentNode : workspace;
+    var pickerRow = wide ? caption.parentNode : workspace;
+    if (actions.parentNode === actionRow && picker.parentNode === pickerRow) return;
     var focus = document.activeElement;
-    destination.insertBefore(actions, compact ? caption : null);
-    if (actions.contains(focus)) focus.focus({ preventScroll: true });
+    if (actions.parentNode !== actionRow) actionRow.insertBefore(actions, compact ? caption : null);
+    if (picker.parentNode !== pickerRow) {
+      pickerRow.insertBefore(picker, wide ? caption : actions.parentNode === workspace ? actions : null);
+    }
+    if (focus === picker || actions.contains(focus)) focus.focus({ preventScroll: true });
   }
   function toggleTabLayout() {
     state.verticalTabs = !state.verticalTabs;
@@ -376,7 +449,7 @@
     button.setAttribute('aria-controls', 'panes');
     button.setAttribute('data-tab-focus', 'tab-' + tab.id);
     button.addEventListener('keydown', function (event) {
-      var index = tabs.indexOf(tab), next = index;
+      var shown = visibleTabs(), index = shown.indexOf(tab), next = index;
       var rtl = document.documentElement.getAttribute('dir') === 'rtl';
       var forward = state.verticalTabs ? 'ArrowDown' : (rtl ? 'ArrowLeft' : 'ArrowRight');
       var backward = state.verticalTabs ? 'ArrowUp' : (rtl ? 'ArrowRight' : 'ArrowLeft');
@@ -386,13 +459,13 @@
         moveTab(index, index + step);
         return;
       }
-      if (step) next = (index + step + tabs.length) % tabs.length;
+      if (step) next = (index + step + shown.length) % shown.length;
       else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = tabs.length - 1;
+      else if (event.key === 'End') next = shown.length - 1;
       else return;
       event.preventDefault();
-      if (switchTab(tabs[next].id)) {
-        var target = bar.querySelector('[data-tab-focus="tab-' + tabs[next].id + '"]');
+      if (switchTab(shown[next].id)) {
+        var target = bar.querySelector('[data-tab-focus="tab-' + shown[next].id + '"]');
         if (target) target.focus({ preventScroll: true });
       }
     });
@@ -414,37 +487,46 @@
       tabPreviewTimer = setTimeout(function () { showTabPreview(tab, button); }, 120);
     });
     item.addEventListener('pointerleave', hideTabPreview);
-    item.appendChild(button); item.appendChild(rename); item.appendChild(close);
+    var group = document.createElement('span');
+    group.className = 'document-tab-session'; group.hidden = true;
+    group.setAttribute('aria-hidden', 'true');
+    item.appendChild(button); item.appendChild(group); item.appendChild(rename); item.appendChild(close);
     return item;
   }
   function renderTabs(scrollId) {
     var bar = $('documentTabs');
     if (!bar) return;
-    var rows = tabs.map(function (tab) {
+    if (RV.WorkspaceUI) RV.WorkspaceUI.refresh();
+    var shown = visibleTabs();
+    var rows = shown.map(function (tab) {
       var location = tabLocation(tab);
-      return [tab.id, tab === activeTab, tabLabel(tab, location), tab === activeTab ? state.dirty : tab.dirty, location];
+      var group = sessionFor(tab.group);
+      return [tab.id, tab === activeTab, tabLabel(tab, location), tab === activeTab ? state.dirty : tab.dirty, location, group && group.name];
     });
-    var signature = JSON.stringify(rows) + I18n.getLocale();
+    var signature = JSON.stringify(rows) + sessionFilter + I18n.getLocale();
     if (signature === tabSignature) return;
     tabSignature = signature;
     var focused = document.activeElement;
     var focusId = focused && focused.getAttribute('data-tab-focus');
     hideTabPreview();
     // Keep the same click target when the first click of a double-click selects a tab.
-    if (bar.children.length !== tabs.length || tabs.some(function (tab, index) {
+    if (bar.children.length !== shown.length || shown.some(function (tab, index) {
       return bar.children[index].getAttribute('data-tab-id') !== String(tab.id);
     })) bar.textContent = '';
-    tabs.forEach(function (tab, index) {
-      var [, selected, label, dirty, location] = rows[index];
+    shown.forEach(function (tab, index) {
+      var [, selected, label, dirty, location, groupName] = rows[index];
       var item = bar.children[index] || bar.appendChild(createTabElement(tab, bar));
-      var [button, rename, close] = item.children;
+      var [button, group, rename, close] = item.children;
       item.classList.toggle('is-active', selected);
       button.setAttribute('aria-selected', String(selected));
       button.tabIndex = selected ? 0 : -1;
       var text = (dirty ? '• ' : '') + label;
       if (button.textContent !== text) button.textContent = text;
       button.dataset.tabLocation = location;
-      button.setAttribute('aria-label', button.textContent + (location ? ': ' + location : ''));
+      button.setAttribute('aria-label', button.textContent + (groupName ? ' · ' + groupName : '') + (location ? ': ' + location : ''));
+      group.textContent = groupName || '';
+      group.title = groupName || '';
+      group.hidden = !!sessionFilter || !groupName;
       rename.title = t('tabs.rename');
       rename.setAttribute('aria-label', rename.title + ': ' + label);
       close.setAttribute('aria-label', tabText('tabs.close', 'Close tab') + ': ' + label);
@@ -457,9 +539,12 @@
     positionTabRename();
   }
   function moveTab(from, to) {
-    if (pendingSave || pendingDiscard || from === to || from < 0 || to < 0 || to >= tabs.length) return;
-    var tab = tabs.splice(from, 1)[0];
-    tabs.splice(to, 0, tab);
+    var shown = visibleTabs();
+    if (pendingSave || pendingDiscard || from === to || from < 0 || to < 0 || to >= shown.length) return;
+    var reordered = shown.slice(), tab = reordered.splice(from, 1)[0];
+    reordered.splice(to, 0, tab);
+    var index = 0;
+    tabs = tabs.map(function (item) { return !sessionFilter || item.group === sessionFilter ? reordered[index++] : item; });
     renderTabs(tab.id);
     if (RV.Reading) RV.Reading.workspaceChanged();
   }
@@ -513,7 +598,7 @@
     // Pointer capture keeps tab reordering separate from native file drops.
     bar.addEventListener('pointerdown', function (event) {
       if (drag || !event.isPrimary || event.button !== 0 || event.pointerType === 'touch' ||
-          tabs.length < 2 || pendingSave || pendingDiscard || event.target.closest('.document-tab-close, .document-tab-rename')) return;
+          visibleTabs().length < 2 || pendingSave || pendingDiscard || event.target.closest('.document-tab-close, .document-tab-rename')) return;
       var source = event.target.closest('.document-tab');
       if (!source) return;
       drag = { source: source, pointer: event.pointerId, vertical: state.verticalTabs,
@@ -544,6 +629,7 @@
   function switchTab(id, internal) {
     var tab = tabs.filter(function (item) { return item.id === id; })[0];
     if (!tab || (!internal && (pendingSave || pendingDiscard))) return false;
+    if (sessionFilter && tab.group !== sessionFilter) sessionFilter = tab.group || '';
     if (tab === activeTab) return true;
     closePreviewFormat();
     var previous = activeTab;
@@ -572,7 +658,7 @@
   function newTab(text, name, handle, meta) {
     if (pendingSave || pendingDiscard) return false;
     captureTab();
-    var tab = { id: nextTabId++ };
+    var tab = { id: nextTabId++, group: sessionFilter };
     tabs.push(tab); activeTab = tab;
     nav = { list: [], index: -1, moving: false };
     el.findInput.value = ''; el.findBar.hidden = true;
@@ -585,31 +671,35 @@
   }
   function listTabs() {
     captureTab();
-    return tabs.map(function (tab) { return { id: tab.id, name: tab.name, customTitle: tab.customTitle, source: tab.source,
+    return tabs.map(function (tab) { return { id: tab.id, group: tab.group || '', name: tab.name, customTitle: tab.customTitle, source: tab.source,
       dirty: tab.dirty, hasDocument: tab.hasDocument, needsSave: tab.needsSave, active: tab === activeTab, handle: tab.handle, saved: tab.saved,
       bom: tab.bom, eol: tab.eol, encoding: tab.encoding, baseUrl: tab.baseUrl, autoBase: tab.autoBase,
       format: tab.format, formatOverride: tab.formatOverride, draftName: tab.draftName, showSource: tab.showSource }; });
   }
   function restoreTab(snapshot, original) {
     if (!snapshot || (!original && typeof snapshot.source !== 'string')) return false;
+    var workingCopy = original && typeof snapshot.source === 'string';
+    if (workingCopy && snapshot.saved !== original.decoded.text) original = null;
     var empty = !original && snapshot.empty === true;
     var metadata = { bom: !!snapshot.bom, eol: snapshot.eol === '\r\n' ? '\r\n' : '\n', encoding: 'utf-8',
       format: snapshot.format, formatOverride: snapshot.formatOverride, draftName: snapshot.draftName };
     var name = typeof snapshot.name === 'string' ? snapshot.name : 'README.md';
     var id;
     var handle = original ? original.handle : null;
-    var source = original ? original.decoded.text : snapshot.source;
+    var source = !original || workingCopy ? snapshot.source : original.decoded.text;
     if (original) Object.assign(metadata, original.decoded);
     if (tabs.length === 1 && !state.hasDocument && !activeTab.customTitle && !el.editor.value && !pendingSave && !pendingDiscard) {
       if (!empty) setDoc(source, name, handle, metadata);
       id = activeTab.id;
     } else id = empty ? newTab() : newTab(source, name, handle, metadata);
     if (!id) return false;
+    activeTab.group = sessionFor(snapshot.group) ? snapshot.group : '';
     activeTab.customTitle = normalizeTabTitle(snapshot.customTitle);
     activeTab.showSource = !!snapshot.showSource;
-    if (!original && !empty) {
-      state.needsSave = true;
-      setDirty(true);
+    if ((!original || workingCopy) && !empty) {
+      state.needsSave = !original;
+      if (original) { state.saved = original.decoded.text; trackModified(); }
+      setDirty(!original || state.saved !== source);
     } else {
       if (original) trackModified();
       updateChrome();
@@ -629,15 +719,16 @@
     if (pendingSave || pendingDiscard) return Promise.resolve(false);
     var tab = tabs.filter(function (item) { return item.id === id; })[0];
     if (!tab) return Promise.resolve(false);
-    var previous = activeTab.id;
+    var previous = activeTab.id, previousFilter = sessionFilter;
     switchTab(id);
     return confirmDiscard().then(function (ok) {
-      if (!ok) { switchTab(previous, true); return false; }
-      var index = tabs.indexOf(tab);
+      if (!ok) { sessionFilter = previousFilter; switchTab(previous, true); renderTabs(); return false; }
+      var index = visibleTabs().indexOf(tab);
       releasePdfViewer(tab);
-      tabs.splice(index, 1); activeTab = null;
+      tabs.splice(tabs.indexOf(tab), 1); activeTab = null;
       if (tab.editor && tab.editor !== el.editor && tab.editor.parentNode) tab.editor.parentNode.removeChild(tab.editor);
-      if (tabs.length) switchTab(tabs[Math.min(index, tabs.length - 1)].id, true);
+      var remaining = visibleTabs();
+      if (remaining.length) switchTab(remaining[Math.min(index, remaining.length - 1)].id, true);
       else newTab();
       renderTabs(); return true;
     });
@@ -645,44 +736,103 @@
   function confirmAllDirty(pdfOnly) {
     if (pendingSave) return pendingSave.then(function () { return confirmAllDirty(pdfOnly); });
     captureTab();
-    var original = activeTab.id, ids = tabs.filter(function (tab) {
+    var original = activeTab.id, filter = sessionFilter, ids = tabs.filter(function (tab) {
       return !pdfOnly || tab.format === 'pdf' && tab.dirty;
     }).map(function (tab) { return tab.id; });
+    function restoreFocus() {
+      sessionFilter = filter;
+      switchTab(original, true);
+      renderTabs();
+    }
     function next(index) {
-      if (index === ids.length) { switchTab(original, true); return Promise.resolve(true); }
+      if (index === ids.length) { restoreFocus(); return Promise.resolve(true); }
       switchTab(ids[index], true);
       return confirmDiscard().then(function (ok) {
-        if (!ok) { switchTab(original, true); return false; }
+        if (!ok) { restoreFocus(); return false; }
         return next(index + 1);
       });
     }
     return next(0);
   }
+
+  function runWorkspaceOperation(task) {
+    if (workspaceOperation || pendingSave || pendingDiscard || $('previewEditDialog').open) return Promise.resolve(false);
+    workspaceEpoch++;
+    workspaceOperation = Promise.resolve().then(function () {
+      return confirmAllDirty(true);
+    }).then(function (ok) {
+      if (!ok) return false;
+      var inert = document.body.inert;
+      document.body.inert = true;
+      return Promise.resolve().then(task).finally(function () { document.body.inert = inert; });
+    }).finally(function () { workspaceOperation = null; });
+    return workspaceOperation;
+  }
+
+  function replaceWorkspace(restore) {
+    captureTab();
+    var previous = tabs, previousActive = activeTab, previousSessions = sessionGroups();
+    var previousComparison = comparison.visible && comparison.id;
+    finishTabRename(false);
+    hideTabPreview();
+    hideComparison();
+    function releaseTabs(removed) {
+      removed.forEach(function (tab) {
+        releasePdfViewer(tab);
+        if (tab.editor && tab.editor !== el.editor && tab.editor.parentNode) tab.editor.remove();
+      });
+    }
+    tabs = []; activeTab = null;
+    restoreSessionGroups(null);
+    try {
+      newTab();
+      restore();
+    } catch (error) {
+      var incomplete = tabs;
+      tabs = previous; activeTab = null;
+      restoreSessionGroups(previousSessions);
+      sessionFilter = previousSessions.active;
+      switchTab(previousActive.id, true);
+      if (previousComparison) showComparison(previousComparison);
+      releaseTabs(incomplete);
+      throw error;
+    }
+    releaseTabs(previous);
+    return true;
+  }
   function openFileTab(file, handle) {
     if (!file) return Promise.resolve(false);
+    var epoch = workspaceEpoch;
     return file.arrayBuffer().then(function (buffer) {
       var decoded = decodeDocument(file, buffer);
       if (decoded.binary) { toast(t('error.binary', { name: file.name || '' }), 'error'); return false; }
-      if (pendingSave || pendingDiscard) return false;
+      if (epoch !== workspaceEpoch || workspaceOperation || pendingSave || pendingDiscard) return false;
       var existing = handle && handle.path && tabs.filter(function (tab) {
         var opened = tab === activeTab ? state.handle : tab.handle;
         return opened && opened.path === handle.path;
       })[0];
       if (existing) return switchTab(existing.id);
-      if (activeTab && tabs.length === 1 && !state.hasDocument && !el.editor.value) {
+      if (activeTab && visibleTabs().length === 1 && !state.hasDocument && !activeTab.customTitle && !el.editor.value) {
         setDoc(decoded.text, file.name || 'README.md', handle, decoded);
       } else if (!newTab(decoded.text, file.name || 'README.md', handle, decoded)) return false;
       pushHistory(); rememberRecent(); trackModified(); return true;
     }).catch(function (err) { reportOpen(err, file.name); return false; });
   }
   function openHandleTab(handle) {
-    if (!handle) return Promise.resolve(false);
+    if (!handle || workspaceOperation) return Promise.resolve(false);
+    var epoch = workspaceEpoch;
     var existing = handle.path && tabs.filter(function (tab) {
       return (tab === activeTab ? state.handle : tab.handle) &&
         (tab === activeTab ? state.handle : tab.handle).path === handle.path;
     })[0];
     if (existing) return Promise.resolve(switchTab(existing.id));
-    return handle.getFile().then(function (file) { return openFileTab(file, handle); });
+    return handle.getFile().then(function (file) { return epoch === workspaceEpoch && openFileTab(file, handle); });
+  }
+  function openHandleInCurrentWorkspace(request) {
+    var epoch = workspaceEpoch;
+    return Promise.resolve(request).then(function (handle) {
+      return epoch === workspaceEpoch && openHandleTab(handle);
+    });
   }
 
   var comparison = { visible: false, id: null, md: null, signature: null, version: 0, urls: [], split: 50, visual: null };
@@ -975,7 +1125,7 @@
     if (nativeAvailable()) {
       var path = RV.Native.resolveLocalUrl(href, origin.handle, true);
       if (!path) return Promise.resolve(false);
-      if (action === 'new') return Promise.resolve(RV.Native.openLink ? RV.Native.openLink(path) : RV.Native.openPath(path)).then(openHandleTab).then(function (ok) {
+      if (action === 'new') return openHandleInCurrentWorkspace(RV.Native.openLink ? RV.Native.openLink(path) : RV.Native.openPath(path)).then(function (ok) {
         if (ok && href.indexOf('#') >= 0) jumpToFragment(href.slice(href.indexOf('#') + 1));
         return ok;
       });
@@ -1531,6 +1681,7 @@
     var from = redo ? activeTab.redo : activeTab.undo;
     if (!from || !from.length) return false;
     var to = redo ? activeTab.undo : activeTab.redo;
+    var inPreview = markdownEditor && markdownEditor.hasFocus();
     var snapshot = from.pop();
     to.push(editorSnapshot());
     trimUndo(to);
@@ -1541,11 +1692,16 @@
     activeTab.lastEdit = snapshot;
     restoringEdit = true;
     try { markDirtyFromValue(); } finally { restoringEdit = false; }
-    render({ immediate: true }); return true;
+    render({ immediate: true, previewCaret: inPreview ? snapshot.end : null }); return true;
+  }
+
+  function readingUndoAvailable() {
+    return state.mode !== 'write' && state.format === 'markdown' && (!state.editPreview || state.readingFocus);
   }
 
   function undoFromMenu(redo) {
-    undoEdit(redo);
+    if (!(readingUndoAvailable() && RV.Annotations.undo(redo))) undoEdit(redo);
+    if (markdownEditor && markdownEditor.hasFocus()) return;
     var input = state.mode === 'preview' ? (structuredPreview && structuredPreview.input || el.previewScroll) : el.editor;
     input.focus({ preventScroll: true });
   }
@@ -1588,10 +1744,11 @@
 
   function loadFile(file, handle, quiet) {
     if (!file) return Promise.resolve(false);
+    var epoch = workspaceEpoch;
     var documentId = state.documentId;
     var source = el.editor.value;
     return file.arrayBuffer().then(function (buf) {
-      if (state.documentId !== documentId || el.editor.value !== source) return false;
+      if (workspaceOperation || epoch !== workspaceEpoch || state.documentId !== documentId || el.editor.value !== source) return false;
       var decoded = decodeDocument(file, buf);
       if (decoded.binary) {
         toast(t('error.binary', { name: file.name || '' }), 'error');
@@ -1617,16 +1774,18 @@
   }
 
   function pickOpen() {
-    if (nativeAvailable()) return RV.Native.pickOpen().then(openHandleTab).catch(reportOpen);
+    if (workspaceOperation) return;
+    if (nativeAvailable()) return openHandleInCurrentWorkspace(RV.Native.pickOpen()).catch(reportOpen);
     if (typeof window.showOpenFilePicker === 'function') {
-      return window.showOpenFilePicker({ multiple: false })
-        .then(function (handles) { return openHandleTab(handles && handles[0]); }).catch(reportOpen);
+      return openHandleInCurrentWorkspace(window.showOpenFilePicker({ multiple: false })
+        .then(function (handles) { return handles && handles[0]; })).catch(reportOpen);
     }
     el.fileInput.click();
   }
 
   function openNativePath(path, fromLink, inNewTab) {
-    if (inNewTab) return RV.Native.openPath(path).then(openHandleTab).catch(function (err) { reportOpen(err, path); return false; });
+    if (workspaceOperation) return Promise.resolve(false);
+    if (inNewTab) return openHandleInCurrentWorkspace(RV.Native.openPath(path)).catch(function (err) { reportOpen(err, path); return false; });
     return replaceFromPath(path, fromLink && RV.Native.openLink ? RV.Native.openLink : RV.Native.openPath);
   }
 
@@ -1721,6 +1880,7 @@
       state.name = handle ? handle.name : name;
       if (!isPdf && state.name !== name && !state.formatOverride) state.format = documentFormat(state.name, text);
       applyHandleBase(handle);
+      if (RV.Reading) RV.Reading.documentSaved();
       if (state.name !== name || (handle && handle.baseUrl)) render({ immediate: true });
       state.encoding = 'utf-8';
       trackModified();
@@ -1827,6 +1987,7 @@
     if (structuredPreview && structuredPreview.complete) structuredPreview.complete();
     var src = el.editor.value;
     var snapshot = el.preview.cloneNode(true);
+    RV.Annotations.clear(snapshot);
     if (structuredPreview && (structuredPreview.input || structuredPreview.dispose)) {
       snapshot.replaceChildren(createFileView(state, src).element);
     }
@@ -1836,7 +1997,11 @@
     if (RV.Fonts && (fontSnapshot.latin || fontSnapshot.persian)) await RV.Fonts.ready();
     var exportFonts = RV.Fonts ? RV.Fonts.exportCss(fontSnapshot) : '';
     if (RV.Diagrams && snapshot.querySelector('.code-block[data-lang="mermaid"]')) { await RV.Diagrams.render(snapshot); RV.Diagrams.cleanExport(snapshot); }
-    eachNode('.section-tools, .preview-edit-tools, .preview-edit-control, .file-view-switch', function (node) { node.remove(); }, snapshot);
+    eachNode('.section-tools, .preview-edit-tools, .preview-edit-control, button.preview-delete-block, .file-view-switch, .preview-edit-tail', function (node) { node.remove(); }, snapshot);
+    eachNode('[contenteditable], [data-preview-text-editor], [data-preview-block-actions], [data-preview-deletable]', function (node) {
+      ['contenteditable', 'data-preview-text-editor', 'data-preview-block-actions', 'data-preview-deletable']
+        .forEach(function (attribute) { node.removeAttribute(attribute); });
+    }, snapshot);
     eachNode('mark.rv-find', function (node) { node.replaceWith(document.createTextNode(node.textContent)); }, snapshot);
     eachNode('[data-preview-fold]', function (node) { node.removeAttribute('data-preview-fold'); }, snapshot);
     eachNode('.section-folded', function (node) { node.classList.remove('section-folded'); }, snapshot);
@@ -2043,7 +2208,7 @@
   }
 
   function applyTaskMode() {
-    var editing = state.editPreview && state.format !== 'pdf';
+    var editing = state.editPreview && state.format !== 'pdf' && !(state.readingFocus && state.format === 'markdown');
     var usable = editing && state.tasksOk;
     el.preview.setAttribute('data-edit', usable ? '1' : '0');
     var boxes = el.preview.querySelectorAll('input[data-rv-task]');
@@ -2054,7 +2219,7 @@
     if (!editing) return;
     if (state.tasksOk) {
       el.editBadge.setAttribute('data-kind', 'on');
-      el.editBadge.setAttribute('title', t('edit.on'));
+      el.editBadge.setAttribute('title', t(state.format === 'markdown' ? 'edit.on' : 'edit.structuredOn'));
     } else {
       el.editBadge.setAttribute('data-kind', 'warn');
       el.editBadge.setAttribute('title', t('edit.unavailable', { reason: state.taskReason }));
@@ -2097,6 +2262,51 @@
   var structuredMeasureFrame = 0;
   var previewEditTargets = new WeakMap();
   var previewEdit = null;
+  var markdownEditor = null, previewEditorDocument = null;
+
+  function directMarkdownEditing() {
+    return state.format === 'markdown' && state.editPreview && state.tasksOk && !state.readingFocus && state.mode !== 'write';
+  }
+
+  function editPreviewSource(start, end, replacement, caret, inputType) {
+    if (!directMarkdownEditing() || pendingSave || pendingDiscard || start < 0 || end < start || end > el.editor.value.length) return false;
+    var editor = el.editor;
+    if (editor.value.slice(start, end) === replacement) return true;
+    editor.setSelectionRange(start, end);
+    if (activeTab.lastEdit && activeTab.lastEdit.source === editor.value) activeTab.lastEdit = editorSnapshot();
+    editor.setRangeText(replacement, start, end, 'end');
+    editor.setSelectionRange(caret, caret);
+    markDirtyFromValue(inputType);
+    render({ immediate: true, previewCaret: caret, annotationEdit: { start: start, end: end, replacement: replacement } });
+    return true;
+  }
+
+  function mountMarkdownEditor(parts, source, caret) {
+    if (!markdownEditor) return;
+    if (previewEditorDocument !== state.documentId) {
+      previewEditorDocument = state.documentId;
+      markdownEditor.resetTools();
+    }
+    if (!directMarkdownEditing()) {
+      eachNode('.preview-table-tools', function (node) { node.remove(); }, el.preview);
+      markdownEditor.mount([], source);
+      return;
+    }
+    var editable = parts.filter(function (part) { return part.exact; });
+    var placeholder = caret != null && (caret === 0 || source[caret - 1] === '\n') &&
+      (caret === source.length || source[caret] === '\n') &&
+      !editable.some(function (part) { return caret >= part.start && caret <= part.end; });
+    if (placeholder || !editable.length || /\n\n$/.test(source)) {
+      var offset = placeholder ? caret : source.length;
+      var next = editable.findIndex(function (part) { return part.start > offset; });
+      if (next < 0) next = editable.length;
+      var tail = document.createElement('p');
+      tail.className = 'preview-edit-tail';
+      el.preview.insertBefore(tail, editable[next] ? editable[next].el : null);
+      editable.splice(next, 0, { el: tail, token: { type: 'text', text: '' }, start: offset, end: offset });
+    }
+    markdownEditor.mount(editable, source, caret);
+  }
 
   function previewEditButton(parent, range) {
     var button = document.createElement('button');
@@ -2305,13 +2515,15 @@
 
   function render(opts) {
     opts = opts || {};
+    var previewCaret = opts.previewCaret !== undefined ? opts.previewCaret : markdownEditor && markdownEditor.caret();
     var structured = state.hasDocument && state.format !== 'markdown';
     el.preview.classList.toggle('structured-preview', structured);
     $('structuredFind').hidden = !structured;
-    if (structured) { renderStructured(el.editor.value); return; }
+    if (structured) { mountMarkdownEditor([], el.editor.value); renderStructured(el.editor.value); return; }
     clearVisual();
     structuredPreview = inlineCodeView = null;
     if (!state.hasDocument && !el.editor.value) {
+      el.emptyState.hidden = directMarkdownEditing();
       reconcileBlocks([]); previewBlocks = [];
       state.anchors = [];
       state.toc = [];
@@ -2322,7 +2534,8 @@
       updateStats('', 0);
       applyTaskMode();
       updateTaskStats();
-      if (RV.Reading) RV.Reading.refresh();
+      if (RV.Reading) RV.Reading.refresh('', []);
+      mountMarkdownEditor([], '', previewCaret);
       return;
     }
 
@@ -2351,7 +2564,7 @@
     }
 
     var located = locateTokens(tokens, src);
-    var context = JSON.stringify([state.documentId, state.baseUrl, I18n.getLocale(), nativeAvailable(), state.editPreview]);
+    var context = JSON.stringify([state.documentId, state.baseUrl, I18n.getLocale(), nativeAvailable(), directMarkdownEditing()]);
     var reusable = new Map();
     if (context === previewContext && previewFolder === state.folder && !find.hits.length) {
       previewBlocks.forEach(function (block) {
@@ -2383,19 +2596,6 @@
         enhanceLinks(holder); hl.all(holder);
       }
       var first = block.first;
-      if (state.editPreview && located[i].exact) {
-        var begin = located[i].start, raw = token.raw.replace(/\n+$/, '');
-        var range = { start: begin, end: begin + raw.length, source: src, documentId: state.documentId, label: t('previewEdit.block') };
-        if (!block.editButton) {
-          var tools = document.createElement('div');
-          tools.className = 'preview-edit-tools';
-          block.editButton = previewEditButton(tools, range);
-          block.nodes.unshift(tools);
-        } else previewEditTargets.set(block.editButton, range);
-      } else if (block.editButton) {
-        block.nodes.shift();
-        block.editButton = null;
-      }
       blocks.push(block);
 
       var line = located[i].line + 1;
@@ -2403,6 +2603,9 @@
         el: first,
         line: line,
         endLine: line + Tasks.countNewlines(token.raw || ''),
+        start: located[i].start,
+        end: located[i].start + (token.raw || '').replace(/\n+$/, '').length,
+        exact: located[i].exact,
         token: token,
         top: 0,
         height: 1
@@ -2444,7 +2647,8 @@
       }
     }
     markGutterCursor();
-    if (RV.Reading) RV.Reading.refresh();
+    if (RV.Reading) RV.Reading.refresh(src, parts, opts.annotationEdit);
+    mountMarkdownEditor(parts, src, previewCaret);
     if (RV.Diagrams) RV.Diagrams.render(el.preview);
   }
 
@@ -2495,7 +2699,7 @@
   /* ------------------------------------------------------ interactive tasks */
 
   function toggleTaskFromPreview(box) {
-    if (!state.editPreview) { toast(t('edit.off'), 'info'); return; }
+    if (!state.editPreview || state.readingFocus) { toast(t('edit.off'), 'info'); return; }
     if (!state.tasksOk) {
       toast(t('edit.unavailable', { reason: state.taskReason }), 'warning');
       return;
@@ -2964,12 +3168,20 @@
 
   function setEditPreview(on) {
     if (state.format === 'pdf') return;
-    var wasInline = structuredPreview && structuredPreview.input === document.activeElement;
+    var wasInline = structuredPreview && structuredPreview.input === document.activeElement || markdownEditor && markdownEditor.hasFocus();
     state.editPreview = !!on;
     if (on && VisualPreview.kind(state, el.editor.value)) activeTab.showSource = true;
-    if (!state.tasksOk) applyTaskMode();
-    else render({ immediate: true });
+    if (state.format === 'markdown' && !state.tasksOk) {
+      applyTaskMode();
+      mountMarkdownEditor([], el.editor.value);
+    } else render({ immediate: true });
     if (on && state.mode !== 'write' && structuredPreview && structuredPreview.input) structuredPreview.input.focus({ preventScroll: true });
+    else if (on && directMarkdownEditing() && markdownEditor) {
+      if (!markdownEditor.focus(el.editor.selectionStart)) {
+        var first = el.preview.querySelector('[data-preview-text-editor]');
+        if (first) first.focus({ preventScroll: true });
+      }
+    }
     else if (wasInline) el.previewScroll.focus({ preventScroll: true });
     saveSettings();
     toast(state.editPreview
@@ -3165,6 +3377,7 @@
       if (RV.Shell) target = RV.Shell.popupFocusTarget(target);
       focusSnapshot = { mode: state.mode, focus: target };
       if (RV.Shell) RV.Shell.close();
+      if (RV.WorkspaceUI) RV.WorkspaceUI.close();
       $('readingOptions').open = false;
       state.mode = 'preview';
     } else {
@@ -3225,8 +3438,12 @@
     document.addEventListener('keydown', function (e) {
       var key = shortcutKey(e);
       if (el.confirmModal.hidden && el.helpModal.hidden && (e.ctrlKey || e.metaKey) && !e.altKey &&
-          !$('previewFormatPanel').contains(e.target) && !$('previewEditDialog').contains(e.target) && (key === 'z' || key === 'y')) {
-        e.preventDefault(); e.stopPropagation(); undoEdit(key === 'y' || e.shiftKey); return;
+          !$('previewFormatPanel').contains(e.target) && !$('previewEditDialog').contains(e.target) &&
+          !(markdownEditor && markdownEditor.ownsTools(e.target)) && (key === 'z' || key === 'y')) {
+        var redo = key === 'y' || e.shiftKey;
+        e.preventDefault(); e.stopPropagation();
+        if (!(readingUndoAvailable() && RV.Annotations.undo(redo))) undoEdit(redo);
+        return;
       }
       if (e.key === 'Tab') {
         var modal = !el.confirmModal.hidden ? el.confirmModal : (!el.helpModal.hidden ? el.helpModal : null);
@@ -3387,6 +3604,10 @@
       if (copy) { e.preventDefault(); copyCode(copy); return; }
 
       var link = target.closest('a[href]');
+      if (link && directMarkdownEditing() && link.closest('[data-preview-text-editor]') &&
+          !link.closest('[contenteditable="false"]') && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault(); return;
+      }
       var rawHref = link ? (link.getAttribute('data-native-href') || link.getAttribute('href') || '') : '';
       if (link && rawHref.charAt(0) === '#' && !link.classList.contains('heading-anchor')) {
         e.preventDefault();
@@ -3634,9 +3855,11 @@
   }
 
   function openFolderEntry(root, entry, inNewTab) {
+    var epoch = workspaceEpoch;
     var documentId = state.documentId;
     var source = el.editor.value;
     return openEntry(entry).then(function (file) {
+      if (epoch !== workspaceEpoch || workspaceOperation) return false;
       if (!inNewTab && (state.documentId !== documentId || el.editor.value !== source)) return false;
       return (inNewTab ? openFileTab(file, null) : loadFile(file, null)).then(function (ok) {
         if (ok) {
@@ -3694,7 +3917,7 @@
       var b = e.target.closest ? e.target.closest('[data-path]') : null;
       if (!b) return;
       var path = b.getAttribute('data-path');
-      if (isPdfName(path)) { RV.Native.openRecent(path).then(openHandleTab).catch(reportOpen); return; }
+      if (isPdfName(path)) { openHandleInCurrentWorkspace(RV.Native.openRecent(path)).catch(reportOpen); return; }
       replaceFromPath(path, RV.Native.openRecent);
     });
   }
@@ -3713,11 +3936,11 @@
 
   function checkModified() {
     var h = state.handle;
-    if (!h || h !== watch.handle || typeof h.modified !== 'function' || watch.busy || !watch.mtime) return;
+    if (workspaceOperation || !h || h !== watch.handle || typeof h.modified !== 'function' || watch.busy || !watch.mtime) return;
     if (document.hidden) return;
     watch.busy = true;
     h.modified().then(function (m) {
-      if (h !== state.handle || !m || m === watch.mtime) return;
+      if (workspaceOperation || h !== state.handle || !m || m === watch.mtime) return;
       watch.mtime = m;
       if (state.dirty) { toast(t('info.changedOnDisk', { name: state.name }), 'warning'); return; }
       var top = el.previewScroll.scrollTop;
@@ -3734,6 +3957,7 @@
   function clearFindMarks() {
     if (find.hits.length) previewBlocks = [];
     if (RV.Reading) RV.Reading.clearFindVisibility();
+    RV.Annotations.clear(el.preview);
     var parents = new Set();
     eachNode('mark.rv-find', function (m) {
       var parent = m.parentNode;
@@ -3783,7 +4007,11 @@
     var previous = find.index;
     clearFindMarks();
     var q = el.findBar.hidden ? '' : el.findInput.value;
-    if (!q) { el.findCount.textContent = ''; return; }
+    if (!q) {
+      el.findCount.textContent = '';
+      if (!keepIndex && RV.Reading) RV.Reading.refreshAnnotations();
+      return;
+    }
     if (structuredPreview && structuredPreview.complete) structuredPreview.complete();
     var pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu');
     if (structuredPreview && structuredPreview.input) {
@@ -3817,9 +4045,12 @@
         }
       }
     }
-    if (!find.hits.length) { el.findCount.textContent = t('find.none'); return; }
-    find.index = keepIndex && previous >= 0 ? Math.min(previous, find.hits.length - 1) : 0;
-    showFindHit(!keepIndex);
+    if (!find.hits.length) el.findCount.textContent = t('find.none');
+    else {
+      find.index = keepIndex && previous >= 0 ? Math.min(previous, find.hits.length - 1) : 0;
+      showFindHit(!keepIndex);
+    }
+    if (!keepIndex && RV.Reading) RV.Reading.refreshAnnotations();
   }
 
   function showFindHit(scroll) {
@@ -3869,6 +4100,7 @@
   function closeFind() {
     el.findBar.hidden = true;
     clearFindMarks();
+    if (RV.Reading) RV.Reading.refreshAnnotations();
     el.findCount.textContent = '';
     if (structuredPreview && structuredPreview.input) structuredPreview.input.focus({ preventScroll: true });
   }
@@ -4033,13 +4265,14 @@
   }
 
   function cycleDocumentTabs(backward) {
-    if (tabs.length < 2 || !el.confirmModal.hidden || !el.helpModal.hidden ||
+    var shown = visibleTabs();
+    if (shown.length < 2 || !el.confirmModal.hidden || !el.helpModal.hidden ||
         !$('appearancePanel').hidden || !$('serviceModal').hidden) return;
     var bar = $('documentTabs'), focus = document.activeElement;
     var fromEditor = focus === el.editor, fromTabs = bar.contains(focus);
     var fromInline = structuredPreview && structuredPreview.input === focus;
-    var next = (tabs.indexOf(activeTab) + (backward ? -1 : 1) + tabs.length) % tabs.length;
-    if (!switchTab(tabs[next].id)) return;
+    var next = (shown.indexOf(activeTab) + (backward ? -1 : 1) + shown.length) % shown.length;
+    if (!switchTab(shown[next].id)) return;
     if (fromEditor) el.editor.focus({ preventScroll: true });
     else if (fromInline) (structuredPreview && structuredPreview.input || el.previewScroll).focus({ preventScroll: true });
     else if (fromTabs) bar.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
@@ -4141,7 +4374,7 @@
   /* ------------------------------------------------------------------ sample */
 
   var SAMPLE = [
-    '# README Viewer',
+    '# Openit',
     '',
     'A local, offline Markdown reader. This sample doubles as a rendering test:',
     'headings, tables, code, links, **bold**, *italic*, ~~strikethrough~~ and `inline code`.',
@@ -4205,7 +4438,7 @@
     "",
     "```mermaid",
     "mindmap",
-    "  root((README Viewer))",
+    "  root((Openit))",
     "    Reading",
     "      Tabs",
     "      Search",
@@ -4318,7 +4551,9 @@
       purify: window.DOMPurify,
       icons: Icons.svg
     }, { strings: I18n.t });
-    hl = Highlight.create({ hljs: window.hljs });
+    hl = Highlight.create({ hljs: window.hljs, onLanguageLoad: function (nodes) {
+      if (RV.Reading && Array.from(nodes).some(function (node) { return el.preview.contains(node); })) RV.Reading.refreshAnnotations();
+    } });
 
     if (RV.Diagrams) RV.Diagrams.download = download;
     loadSettings();
@@ -4378,6 +4613,21 @@
       document.documentElement.dataset.desktopTitlebar = '';
     }
     applyTabLayout();
+    markdownEditor = RV.PreviewEditor.create({
+      preview: el.preview, readSource: function () { return el.editor.value; }, replace: editPreviewSource, t: t,
+      getTasks: function () { return state.taskSource === el.editor.value ? state.tasks : []; },
+      undo: undoEdit,
+      undoKey: function (event) {
+        var key = shortcutKey(event);
+        if (key !== 'z' && key !== 'y') return false;
+        event.preventDefault(); event.stopPropagation();
+        undoEdit(key === 'y' || event.shiftKey);
+        return true;
+      },
+      invalidate: function () { previewBlocks = []; },
+      render: function (caret) { render({ immediate: true, previewCaret: caret }); },
+      unmapped: function () { toast(t('previewEdit.unmapped'), 'warning'); }
+    });
     newTab();
     markGutterCursor();
     var sessionReady = RV.Reading ? RV.Reading.init(window.RVApp) : Promise.resolve();
@@ -4388,8 +4638,14 @@
       find: openFind, filterContents: focusContentsFilter,
       close: function () { closeTab(activeTab.id); },
       verticalTabs: toggleTabLayout,
-      canUndo: function () { return !!(activeTab && activeTab.undo.length); },
-      canRedo: function () { return !!(activeTab && activeTab.redo.length); }
+      canUndo: function () { return (readingUndoAvailable() && RV.Annotations.canUndo(false)) || !!(activeTab && activeTab.undo.length); },
+      canRedo: function () { return (readingUndoAvailable() && RV.Annotations.canUndo(true)) || !!(activeTab && activeTab.redo.length); }
+    });
+    if (RV.WorkspaceUI && RV.Reading) RV.WorkspaceUI.init({
+      workspaces: RV.Reading.workspaces, createWorkspace: RV.Reading.createWorkspace,
+      switchWorkspace: RV.Reading.switchWorkspace, updateWorkspace: RV.Reading.updateWorkspace,
+      sessions: sessionGroups, createSession: createSession, selectSession: selectSession,
+      renameSession: renameSession, moveTabToSession: moveTabToSession, toast: toast
     });
     if (RV.Appearance) RV.Appearance.init({
       get: function () { var reading = RV.Reading.appearance(); return { theme: state.theme, font: state.font, width: reading.width, spacing: reading.spacing }; },
@@ -4407,14 +4663,16 @@
       RV.Native.initialize({
         onTitlebar: applyTabLayout,
         openPath: function (path) {
-          return workspaceReady.then(function () { return openNativePath(path, false, true); }).then(function (ok) {
+          return workspaceReady.then(function () { return workspaceOperation; }).then(function () {
+            return openNativePath(path, false, true);
+          }).then(function (ok) {
             if (ok) setMode('preview');
             return ok;
           });
         },
         confirmClose: function () {
           if ($('previewEditDialog').open) return false;
-          return workspaceReady.then(function () {
+          return workspaceReady.then(function () { return workspaceOperation; }).then(function () {
             return RV.Reading && RV.Reading.saveSession();
           }).then(function (saved) {
             return confirmAllDirty(!!saved);
@@ -4438,6 +4696,9 @@
     loadSample: loadSample,
     setDoc: setDoc,
     restoreTab: restoreTab, readSessionFile: readSessionFile, newTab: newTab, switchTab: switchTab, closeTab: closeTab, listTabs: listTabs,
+    sessionGroups: sessionGroups, restoreSessionGroups: restoreSessionGroups, createSession: createSession,
+    selectSession: selectSession, renameSession: renameSession, moveTabToSession: moveTabToSession,
+    replaceWorkspace: replaceWorkspace, runWorkspaceOperation: runWorkspaceOperation,
     confirmAllDirty: confirmAllDirty, openFileTab: openFileTab, openHandleTab: openHandleTab,
     whenDocumentsReady: function () { return Promise.all([pendingSave, pendingDiscard]); },
     showComparison: showComparison, hideComparison: hideComparison,

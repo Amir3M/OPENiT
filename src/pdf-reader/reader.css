@@ -1,20 +1,24 @@
 :root {
   color-scheme: light;
-  --panel: #f6f8fa;
-  --surface: #eaeef2;
-  --border: #d1d9e0;
-  --fg: #1f2328;
-  --accent: #0969da;
-  --selected: #ddf4ff;
+  --panel: #edfade;
+  --surface: #e4f2dc;
+  --border: #a9c5ac;
+  --fg: #103d33;
+  --accent: #20834a;
+  --accent-ink: #196b3d;
+  --selected: #def1d9;
+  --disabled: #6b826e;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --panel: #161b22;
-  --surface: #010409;
-  --border: #3d444d;
-  --fg: #e6edf3;
-  --accent: #4493f8;
-  --selected: #12283f;
+  --panel: #16261d;
+  --surface: #0c1712;
+  --border: #47634f;
+  --fg: #f0f6de;
+  --accent: #aaf36f;
+  --accent-ink: #aaf36f;
+  --selected: #2c4433;
+  --disabled: #8c9f88;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -48,9 +52,9 @@ body {
   font: inherit;
 }
 #toolbar button, #findBar button { cursor: pointer; }
-#toolbar button:disabled { opacity: .45; cursor: default; }
+#toolbar button:disabled { color: var(--disabled); cursor: default; }
 #toolbar button:not(:disabled):hover, #findBar button:hover { border-color: var(--border); }
-#toolbar button[aria-pressed="true"], #toolbar button[aria-expanded="true"] { background: var(--selected); color: var(--accent); }
+#toolbar button[aria-pressed="true"], #toolbar button[aria-expanded="true"] { background: var(--selected); color: var(--accent-ink); }
 button:focus-visible, #findInput:focus-visible, #viewerContainer:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #zoomValue, #pageNumber, #findCount { font-variant-numeric: tabular-nums; }
 #zoomValue { min-inline-size: 4ch; text-align: center; }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "README Viewer",
+  "productName": "Openit",
   "version": "2.1.0",
   "identifier": "io.github.readmeviewer.viewer",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "README Viewer",
+        "title": "Openit",
         "width": 1200,
         "height": 820,
         "minWidth": 360,

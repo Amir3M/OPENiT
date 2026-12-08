@@ -17,10 +17,24 @@ for (const setting of ['compileSdk', 'targetSdk']) {
 }
 fs.writeFileSync(filename, text, 'utf8');
 
+// Refresh the name and launcher assets in projects generated before the rebrand.
+const resources = path.join(project, 'app/src/main/res');
+const stringsFile = path.join(resources, 'values/strings.xml');
+const appName = require('../src-tauri/tauri.conf.json').productName;
+const xmlName = appName.replace(/[&<>"']/g, ch => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+})[ch]);
+const strings = fs.readFileSync(stringsFile, 'utf8').replace(
+  /(<string name="(?:app_name|main_activity_title)">)[^<]*(<\/string>)/g,
+  (_, start, end) => start + '"' + xmlName + '"' + end
+);
+fs.writeFileSync(stringsFile, strings, 'utf8');
+fs.cpSync(path.resolve(__dirname, '../src-tauri/icons/android'), resources, { recursive: true });
+
 // Retry transient distribution download errors inside the wrapper, before building.
 const wrapperFile = path.join(project, 'gradle/wrapper/gradle-wrapper.properties');
 const wrapper = fs.readFileSync(wrapperFile, 'utf8')
   .replace(/^(?:networkTimeout|retries|retryBackOffMs)[\t ]*=.*\r?\n?/gm, '')
   .trimEnd();
 fs.writeFileSync(wrapperFile, wrapper + '\nnetworkTimeout=30000\nretries=3\nretryBackOffMs=5000\n');
-console.log('Configured Android SDK 36 and Gradle download retries.');
+console.log('Configured the Openit launcher, Android SDK 36 and Gradle download retries.');

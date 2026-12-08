@@ -1,23 +1,26 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light" data-surface="openit">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="application-version" content="2.1.0">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="A local, offline Markdown and README viewer with live preview and interactive task lists.">
-<title>README Viewer</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230969da' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M7 15.5V9l3 3 3-3v6.5'/%3E%3Cpath d='M17 9v4.5'/%3E%3Cpath d='m15.2 12.2 1.8 2 1.8-2'/%3E%3C/svg%3E">
+<title>Openit</title>
+<link rel="icon" type="image/svg+xml" href="docs/brand-concepts/openit-icon.svg">
 <link rel="stylesheet" href="vendor/github-markdown.css">
 <link rel="stylesheet" href="vendor/hljs-github.min.css" id="hljsLight">
 <link rel="stylesheet" href="vendor/hljs-github-dark.min.css" id="hljsDark">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="src/reading-lines.css">
+<link rel="stylesheet" href="src/preview-editor-tools.css">
+<link rel="stylesheet" href="src/workspace-ui.css">
 </head>
 <body>
 
 <header class="topbar">
   <div class="menu-line">
-    <button type="button" class="btn btn-icon brand-mark" id="brandMark" aria-expanded="false" aria-controls="appMenuPanel" data-i18n-aria="menu.label" data-i18n-title="menu.label" aria-label="Application menus"><i data-icon="logo" data-size="20"></i><i class="brand-chevron" data-icon="chevronDown" data-size="10"></i></button>
+    <button type="button" class="btn btn-icon brand-mark" id="brandMark" aria-expanded="false" aria-controls="appMenuPanel" data-i18n-aria="menu.label" data-i18n-title="menu.label" aria-label="Application menus"><img class="brand-icon" src="docs/brand-concepts/openit-icon.svg" width="20" height="20" alt=""><i class="brand-chevron" data-icon="chevronDown" data-size="10"></i></button>
     <nav class="app-menubar menu-panel" id="appMenuPanel" data-i18n-aria="menu.label" aria-label="Application menus" hidden>
       <div class="app-menu-categories" role="group" data-i18n-aria="menu.label">
         <button type="button" class="btn" aria-controls="menuFile" aria-pressed="false" data-i18n="menu.file">File</button>
@@ -41,10 +44,10 @@
           <div class="menu-submenu">
             <button type="button" class="menu-command" data-submenu="fileSettingsMenu" aria-expanded="false" aria-controls="fileSettingsMenu"><span data-i18n="menu.fileSettings">File settings</span><i data-icon="chevronDown" class="submenu-arrow" data-size="14"></i></button>
             <div class="submenu-panel file-settings" id="fileSettingsMenu" role="group" data-i18n-aria="menu.fileSettings" hidden>
-              <label class="reading-check"><input type="checkbox" id="restoreSession"><span data-i18n="reading.restore">Restore open documents</span></label>
-              <p data-i18n="reading.sessionHint">Keep open tabs and drafts on this device. On desktop, saved files reopen from disk and drafts reopen as copies.</p>
+              <label class="reading-check"><input type="checkbox" id="restoreSession"><span data-i18n="reading.restore">Save and restore Default workspace</span></label>
+              <p data-i18n="reading.sessionHint">Keep the Default workspace’s tabs and drafts on this device. On desktop, saved files reopen from disk and drafts reopen as copies. Named workspaces save their tabs automatically.</p>
               <p id="sessionStatus" role="status" aria-live="polite"></p>
-              <button type="button" class="btn" id="clearSession" data-i18n="reading.clear">Clear saved session</button>
+              <button type="button" class="btn" id="clearSession" data-i18n="reading.clear">Clear Default workspace recovery</button>
               <hr>
               <button type="button" class="menu-command" data-command="btnPreviewFormat"><span data-i18n="structured.choose">Preview format…</span><kbd>Ctrl+Shift+L</kbd></button>
               <label for="baseUrl" data-i18n="baseUrl.label">Base URL for relative links and images</label>
@@ -70,10 +73,12 @@
           <button class="menu-command" type="button" data-mode-btn="preview"><span data-i18n="mode.preview">Preview</span><kbd>Ctrl+3</kbd></button>
           <hr>
           <button type="button" class="menu-command" id="btnAppearance" data-i18n="appearance.title">Appearance…</button>
+          <button type="button" class="menu-command" data-command="btnWorkspaces" data-i18n="workspace.title">Workspaces and sessions</button>
           <button class="menu-command" type="button" id="btnReadingFocus" data-command="btnFocus" aria-pressed="false"><span data-i18n="reading.focus">Distraction-free reading</span><kbd>F8</kbd></button>
           <button class="menu-command" type="button" data-command="btnToc"><span data-i18n="toggle.toc">Table of contents</span></button>
           <button class="menu-command" type="button" id="btnVerticalTabs" data-shell-action="verticalTabs" aria-pressed="false"><span data-i18n="tabs.vertical">Vertical tabs</span></button>
           <button class="menu-command" type="button" data-command="btnCompare"><span data-i18n="compare.toggle">Two documents</span></button>
+          <button class="menu-command" type="button" data-command="btnNextLineGuide"><span data-i18n="reading.lineGuide">Next-line guide</span></button>
           <button class="menu-command" type="button" data-command="btnWrap"><span data-i18n="toggle.wrap">Wrap long lines</span></button>
           <button class="menu-command" type="button" data-command="btnSync"><span data-i18n="toggle.sync">Sync scrolling</span></button>
           <hr class="">
@@ -110,13 +115,13 @@
           <button class="menu-command" type="button" data-command="btnHelp"><span data-i18n="action.help">Help and shortcuts</span></button>
           <button class="menu-command" type="button" id="btnCheckUpdates"><span data-i18n="updates.title">Check for updates…</span></button>
           <hr>
-          <button class="menu-command" type="button" id="btnAbout"><span data-i18n="about.title">About README Viewer</span></button>
+          <button class="menu-command" type="button" id="btnAbout"><span data-i18n="about.title">About Openit</span></button>
         </div>
       </div>
     </nav>
     <button type="button" class="btn btn-icon tab-layout-toggle" id="btnTabLayout" data-i18n-aria="tabs.vertical" data-i18n-title="tabs.switchVertical" aria-label="Vertical tabs" aria-pressed="false"><i data-icon="tabsVertical" data-size="16"></i></button>
     <div class="brand" hidden="">
-      <span class="brand-text"><span class="brand-name" id="fileName" title="">README Viewer</span><span class="brand-sub" id="fileState" data-state="empty"></span></span>
+      <span class="brand-text"><span class="brand-name" id="fileName" title="">Openit</span><span class="brand-sub" id="fileState" data-state="empty"></span></span>
     </div>
     <div class="titlebar-tabs" id="titlebarTabs" hidden>
       <button type="button" class="btn btn-icon tab-overflow" id="btnAllTabs" aria-controls="allTabsPanel" aria-expanded="false" data-i18n-aria="tabs.all" data-i18n-title="tabs.all" aria-label="All tabs" hidden><i data-icon="chevronDown" data-size="16"></i></button>
@@ -153,6 +158,9 @@
     <div class="tgroup edit-tools" data-toolbar-item="editing" data-toolbar-priority="4">
       <button type="button" class="btn btn-accent" id="btnEdit" aria-pressed="false" data-i18n-title="toggle.edit"><i data-icon="taskOn" data-size="16"></i><span class="btn-label" data-i18n="toggle.edit">Edit in preview</span></button>
     </div>
+    <div class="tgroup reading-guide-tools" data-toolbar-item="lineGuide" data-toolbar-priority="4">
+      <button type="button" class="btn btn-icon" id="btnNextLineGuide" aria-pressed="false" aria-label="Next-line guide" data-i18n-aria="reading.lineGuide" data-i18n-title="reading.lineGuide"><i data-icon="lineGuide" data-size="16"></i></button>
+    </div>
     <div class="tgroup format-tools" data-toolbar-item="previewFormat" data-toolbar-priority="2">
       <button type="button" class="btn btn-icon" id="btnPreviewFormat" aria-haspopup="dialog" aria-expanded="false" aria-controls="previewFormatPanel" aria-keyshortcuts="Control+Shift+L Meta+Shift+L" data-i18n-aria="structured.format" data-i18n-title="structured.choose"><i data-icon="fileCode" data-size="16"></i><i data-icon="chevronDown" data-size="10"></i></button>
     </div>
@@ -184,6 +192,11 @@
   <div class="workspacebar" id="workspaceBar">
     <div id="documentTabs" class="document-tabs" role="tablist" data-i18n-aria="tabs.label" aria-label="Documents"></div>
     <button type="button" class="btn btn-icon new-tab" id="btnNewTab" data-i18n-title="tabs.new" data-i18n-aria="tabs.new"><i data-icon="plus" data-size="18"></i></button>
+    <button type="button" class="btn workspace-toggle" id="btnWorkspaces" aria-haspopup="dialog" aria-controls="workspacePanel" aria-expanded="false" aria-label="Workspaces and sessions">
+      <span class="workspace-choice-icon" id="workspaceButtonIcon" aria-hidden="true"><i data-icon="open" data-size="16"></i></span>
+      <span class="workspace-toggle-label"><bdi id="workspaceButtonLabel">Default workspace</bdi><span id="workspaceButtonSession" hidden> · <bdi></bdi></span></span>
+      <i class="workspace-toggle-arrow" data-icon="chevronDown" data-size="12"></i>
+    </button>
     <div class="workspace-actions" id="workspaceActions">
     <button type="button" class="btn reading-focus" id="btnFocus" aria-pressed="false" aria-keyshortcuts="F8" data-i18n-aria="reading.focusShort" data-i18n-title="reading.focus"><i data-icon="eye" data-size="16"></i><span data-i18n="reading.focusShort">Focus</span></button>
     <details class="reading-options" id="readingOptions">
@@ -274,6 +287,12 @@
           <div class="recent" id="recentList" hidden></div>
         </div>
       </div>
+      <div class="reading-marks" id="readingMarks" role="group" data-i18n-aria="reading.marks" aria-label="Text marks" hidden>
+        <button type="button" data-reading-mark="highlight" data-i18n="reading.markHighlight">Highlight</button>
+        <button type="button" data-reading-mark="underline" data-i18n="reading.markUnderline">Underline</button>
+        <button type="button" data-reading-mark="strike" data-i18n="reading.markStrike">Strikethrough</button>
+        <button type="button" data-reading-mark="clear" data-i18n="reading.markClear">Clear marks</button>
+      </div>
     </section>
 
   </main>
@@ -308,9 +327,66 @@
   <span class="sb-item sb-mono" id="statusPerf"></span>
 </footer>
 
-<button type="button" class="btn focus-exit" id="btnExitReadingFocus" data-i18n="reading.exitFocus">Exit reading mode (Esc)</button>
+<div class="focus-controls">
+  <button type="button" class="btn btn-icon focus-line-guide" id="btnNextLineGuideFocus" aria-pressed="false" aria-label="Next-line guide" data-i18n-aria="reading.lineGuide" data-i18n-title="reading.lineGuide"><i data-icon="lineGuide" data-size="16"></i></button>
+  <button type="button" class="btn focus-exit" id="btnExitReadingFocus" data-i18n="reading.exitFocus">Exit reading mode (Esc)</button>
+</div>
 
 <input type="file" id="fileInput" hidden>
+
+<section id="workspacePanel" class="menu-panel workspace-panel" role="dialog" aria-labelledby="workspaceTitle" hidden>
+  <header class="workspace-panel-head">
+    <h2 id="workspaceTitle" data-i18n="workspace.title">Workspaces and sessions</h2>
+    <button type="button" id="btnCloseWorkspaces" class="btn btn-icon" data-i18n-aria="action.close" aria-label="Close"><i data-icon="close" data-size="16"></i></button>
+  </header>
+  <div class="workspace-panel-section">
+    <label id="workspaceSelectFieldLabel" for="workspaceSelect" data-i18n="workspace.pick">Workspace</label>
+    <button type="button" class="btn workspace-choice-trigger" id="workspaceSelect" aria-haspopup="listbox" aria-expanded="false" aria-controls="workspaceSelectOptions" aria-labelledby="workspaceSelectFieldLabel workspaceSelectLabel">
+      <span class="workspace-choice-icon" aria-hidden="true"></span>
+      <span class="workspace-choice-label" id="workspaceSelectLabel" dir="auto"></span>
+      <i class="workspace-choice-arrow" data-icon="chevronDown" data-size="13"></i>
+    </button>
+    <div class="workspace-choice-list" id="workspaceSelectOptions" role="listbox" aria-labelledby="workspaceSelectFieldLabel" hidden></div>
+    <div class="workspace-panel-actions">
+      <button type="button" id="btnNewWorkspace" class="btn"><i data-icon="plus" data-size="14"></i><span data-i18n="workspace.new">New workspace</span></button>
+      <button type="button" id="btnRenameWorkspace" class="btn"><i data-icon="pencil" data-size="14"></i><span id="workspaceEditLabel">Edit workspace</span></button>
+    </div>
+  </div>
+  <div class="workspace-panel-section">
+    <label id="sessionSelectFieldLabel" for="sessionSelect" data-i18n="workspace.session">Tab session</label>
+    <button type="button" class="btn workspace-choice-trigger" id="sessionSelect" aria-haspopup="listbox" aria-expanded="false" aria-controls="sessionSelectOptions" aria-labelledby="sessionSelectFieldLabel sessionSelectLabel">
+      <span class="workspace-choice-icon" aria-hidden="true"></span>
+      <span class="workspace-choice-label" id="sessionSelectLabel" dir="auto"></span>
+      <i class="workspace-choice-arrow" data-icon="chevronDown" data-size="13"></i>
+    </button>
+    <div class="workspace-choice-list" id="sessionSelectOptions" role="listbox" aria-labelledby="sessionSelectFieldLabel" hidden></div>
+    <div class="workspace-panel-actions">
+      <button type="button" id="btnNewSession" class="btn"><i data-icon="plus" data-size="14"></i><span data-i18n="workspace.newSession">New session</span></button>
+      <button type="button" id="btnRenameSession" class="btn"><i data-icon="pencil" data-size="14"></i><span data-i18n="workspace.renameSession">Rename session</span></button>
+    </div>
+    <label id="moveTabSessionFieldLabel" for="moveTabSession" data-i18n="workspace.move">Move active tab to</label>
+    <button type="button" class="btn workspace-choice-trigger" id="moveTabSession" aria-haspopup="listbox" aria-expanded="false" aria-controls="moveTabSessionOptions" aria-labelledby="moveTabSessionFieldLabel moveTabSessionLabel">
+      <span class="workspace-choice-icon" aria-hidden="true"></span>
+      <span class="workspace-choice-label" id="moveTabSessionLabel" dir="auto"></span>
+      <i class="workspace-choice-arrow" data-icon="chevronDown" data-size="13"></i>
+    </button>
+    <div class="workspace-choice-list" id="moveTabSessionOptions" role="listbox" aria-labelledby="moveTabSessionFieldLabel" hidden></div>
+  </div>
+  <form id="workspaceNameForm" class="workspace-name-form" hidden>
+    <label id="workspaceNameLabel" for="workspaceName">Workspace name</label>
+    <input type="text" id="workspaceName" dir="auto" autocomplete="off" required aria-describedby="workspaceNameError">
+    <p id="workspaceNameError" role="alert" hidden></p>
+    <fieldset id="workspaceIconField" class="workspace-icon-field" hidden>
+      <legend id="workspaceIconLabel" data-i18n="workspace.icon">Icon or emoji</legend>
+      <div id="workspaceIconOptions" class="workspace-icon-options" role="toolbar" aria-labelledby="workspaceIconLabel"></div>
+    </fieldset>
+    <div class="workspace-panel-actions">
+      <button type="submit" class="btn btn-primary" id="workspaceNameSubmit" data-i18n="action.save">Save</button>
+      <button type="button" class="btn" id="workspaceNameCancel" data-i18n="action.cancel">Cancel</button>
+    </div>
+  </form>
+  <p id="workspaceBusy" role="status" hidden data-i18n="workspace.working">Updating workspace…</p>
+</section>
 
 <div id="previewFormatPanel" class="menu-panel preview-format-panel" role="dialog" aria-labelledby="previewFormatTitle" hidden>
   <form id="previewFormatForm">
@@ -372,7 +448,7 @@
       <button type="button" class="btn btn-icon" id="btnServiceClose" data-i18n-aria="action.close" aria-label="Close">×</button>
     </div>
     <div class="service-body" id="aboutPanel" hidden>
-      <p class="about-name">README Viewer</p>
+      <img class="about-logo" src="docs/brand-concepts/openit-logo.svg" width="780" height="276" alt="Openit">
       <p><span data-i18n="about.versionLabel">Version</span> <bdi id="aboutVersion"></bdi> · MIT</p>
       <p data-i18n="about.description">Offline Markdown reading and editing, with full Mermaid diagrams.</p>
       <p class="about-developer"><span data-i18n="about.developer">Developer</span><br><a id="developerLink" href="https://github.com/k1nosraty" target="_blank" rel="noopener noreferrer" dir="ltr">github.com/k1nosraty</a></p>
@@ -420,8 +496,8 @@
   </header>
   <div class="appearance-body">
     <div class="appearance-field"><label for="appearanceTheme" data-i18n="theme.label">Theme</label><select id="appearanceTheme"><option value="auto" data-i18n="theme.system">System</option><option value="light" data-i18n="theme.light">Light</option><option value="dark" data-i18n="theme.dark">Dark</option></select></div>
-    <fieldset class="appearance-section"><legend data-i18n="appearance.accent">Accent color</legend><div class="accent-presets" id="accentPresets"></div><div class="accent-custom"><label for="accentPicker" class="sr-only" data-i18n="appearance.custom">Custom color</label><input type="color" id="accentPicker" value="#0969da"><label for="accentHex" class="sr-only" data-i18n="appearance.hex">Hex color</label><input type="text" id="accentHex" dir="ltr" spellcheck="false" maxlength="7" value="#0969DA" aria-describedby="accentError accentHint"></div><p class="appearance-error" id="accentError" aria-live="polite" hidden data-i18n="appearance.invalid">Use a hex color such as #0969DA.</p><p id="accentHint" data-i18n="appearance.contrast">Your color is adapted for readable controls in each theme.</p><label class="appearance-check"><input type="checkbox" id="appearanceStandardLinks"><span data-i18n="appearance.links">Keep standard blue document links</span></label></fieldset>
-    <fieldset class="appearance-section"><legend data-i18n="appearance.interface">Interface</legend><div class="appearance-field"><label for="appearanceSurface" data-i18n="appearance.surface">Surfaces</label><select id="appearanceSurface"><option value="neutral" data-i18n="appearance.neutral">Neutral</option><option value="warm" data-i18n="appearance.warm">Warm</option><option value="cool" data-i18n="appearance.cool">Cool</option></select></div><div class="appearance-field"><label for="appearanceDensity" data-i18n="appearance.density">Density</label><select id="appearanceDensity"><option value="comfortable" data-i18n="appearance.comfortable">Comfortable</option><option value="compact" data-i18n="appearance.compact">Compact</option></select></div>
+    <fieldset class="appearance-section"><legend data-i18n="appearance.accent">Accent color</legend><div class="accent-presets" id="accentPresets"></div><div class="accent-custom"><label for="accentPicker" class="sr-only" data-i18n="appearance.custom">Custom color</label><input type="color" id="accentPicker" value="#20834a"><label for="accentHex" class="sr-only" data-i18n="appearance.hex">Hex color</label><input type="text" id="accentHex" dir="ltr" spellcheck="false" maxlength="7" value="#20834A" aria-describedby="accentError accentHint"></div><p class="appearance-error" id="accentError" aria-live="polite" hidden data-i18n="appearance.invalid">Use a hex color such as #20834A.</p><p id="accentHint" data-i18n="appearance.contrast">Your color is adapted for readable controls in each theme.</p><label class="appearance-check"><input type="checkbox" id="appearanceStandardLinks"><span data-i18n="appearance.links">Keep standard blue document links</span></label></fieldset>
+    <fieldset class="appearance-section"><legend data-i18n="appearance.interface">Interface</legend><div class="appearance-field"><label for="appearanceSurface" data-i18n="appearance.surface">Surfaces</label><select id="appearanceSurface"><option value="openit" data-i18n="appearance.openit">Openit</option><option value="neutral" data-i18n="appearance.neutral">Neutral</option><option value="warm" data-i18n="appearance.warm">Warm</option><option value="cool" data-i18n="appearance.cool">Cool</option></select></div><div class="appearance-field"><label for="appearanceDensity" data-i18n="appearance.density">Density</label><select id="appearanceDensity"><option value="comfortable" data-i18n="appearance.comfortable">Comfortable</option><option value="compact" data-i18n="appearance.compact">Compact</option></select></div>
       <div class="appearance-field titlebar-opacity">
         <label for="appearanceOpacity" data-i18n="appearance.opacity">Title bar opacity</label>
         <div class="appearance-font"><input type="range" id="appearanceOpacity" min="0" max="100" value="70" dir="ltr"><output id="appearanceOpacityValue" for="appearanceOpacity">70%</output></div>
@@ -434,7 +510,7 @@
       <div class="appearance-field"><label id="fontUiLabel" for="fontUiChoice" data-i18n="fonts.ui">Interface</label><div class="font-choice"><select id="fontUiChoice" aria-describedby="fontHint fontError"><option value="" data-i18n="fonts.default">System default</option><option value="Arial">Arial</option><option value="Segoe UI">Segoe UI</option><option value="Calibri">Calibri</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Noto Sans">Noto Sans</option><option value="Noto Serif">Noto Serif</option><option value="Vazirmatn">Vazirmatn</option><option value="__custom__" data-i18n="fonts.custom">Other installed font…</option></select><input id="fontUi" type="text" maxlength="80" spellcheck="false" autocomplete="off" dir="ltr" data-i18n-placeholder="fonts.localName" placeholder="Installed family name" aria-labelledby="fontUiLabel" aria-describedby="fontHint fontError" hidden></div></div>
       <p id="fontHint" data-i18n="fonts.hint">Vazirmatn is included (SIL OFL). Type to find an installed font, or clear the field for the default.</p>
       <p id="fontStatus" aria-live="polite"></p><p class="appearance-error" id="fontError" hidden data-i18n="fonts.invalid">Enter a font family name without quotes or file paths.</p>
-      <div class="font-sample"><p lang="en">The quick brown fox — README Viewer 123</p><p lang="fa" dir="rtl">خواندن راحت متن فارسی؛ سلام دنیا ۱۲۳</p></div>
+      <div class="font-sample"><p lang="en">The quick brown fox — Openit 123</p><p lang="fa" dir="rtl">خواندن راحت متن فارسی؛ سلام دنیا ۱۲۳</p></div>
     </fieldset>
     <button type="button" class="btn appearance-reset" id="appearanceReset" data-i18n="appearance.reset">Restore appearance defaults</button>
     <p id="appearanceStorageError" class="appearance-error" role="alert" hidden data-i18n="appearance.storageError">Settings could not be saved. You can retry or cancel.</p>
@@ -480,8 +556,13 @@
 <script src="src/android.js"></script>
 <script src="src/native.js"></script>
 <script src="src/drafts.js"></script>
+<script src="src/annotations.js"></script>
+<script src="src/reading-lines.js"></script>
 <script src="src/reading.js"></script>
+<script src="src/preview-editor-tools.js"></script>
+<script src="src/preview-editor.js"></script>
 <script src="src/shell.js"></script>
+<script src="src/workspace-ui.js"></script>
 <script src="src/updates.js"></script>
 <script src="src/fonts.js"></script>
 <script src="src/appearance.js"></script>

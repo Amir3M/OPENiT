@@ -11,7 +11,8 @@ root = Path(__file__).resolve().parent.parent
 version = json.loads((root / 'package.json').read_text())['version']
 output = root / 'dist'
 output.mkdir(exist_ok=True)
-names = ['index.html', 'app.js', 'styles.css', 'src', 'vendor', 'README.md', 'CHANGELOG.md', 'Launch-README-Viewer.sh']
+names = ['index.html', 'app.js', 'styles.css', 'src', 'vendor', 'README.md', 'CHANGELOG.md', 'Launch-README-Viewer.sh',
+         'docs/brand-concepts/openit-icon.svg', 'docs/brand-concepts/openit-logo.svg']
 with tempfile.TemporaryDirectory() as temporary:
     stage = Path(temporary)
     app = stage / 'opt/readme-viewer'
@@ -19,9 +20,12 @@ with tempfile.TemporaryDirectory() as temporary:
     for name in names:
         source = root / name
         if source.is_dir(): shutil.copytree(source, app / name)
-        else: shutil.copy2(source, app / name)
+        else:
+            target = app / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
     (app / 'Launch-README-Viewer.sh').chmod(0o755)
-    archive = output / f'README-Viewer-{version}-Linux-Portable.tar.gz'
+    archive = output / f'Openit-{version}-Linux-Portable.tar.gz'
     with tarfile.open(archive, 'w:gz') as bundle:
         bundle.add(app, arcname='README-Viewer')
     control = stage / 'DEBIAN'
@@ -45,7 +49,7 @@ Description: Offline Markdown viewer with editable task lists
     desktop_dir.mkdir(parents=True)
     (desktop_dir / 'readme-viewer.desktop').write_text('''[Desktop Entry]
 Type=Application
-Name=README Viewer
+Name=Openit
 Comment=Offline Markdown viewer
 Exec=readme-viewer
 Icon=readme-viewer
@@ -54,8 +58,8 @@ Categories=Office;Utility;
 ''')
     icons = stage / 'usr/share/icons/hicolor/scalable/apps'
     icons.mkdir(parents=True)
-    shutil.copy2(root / 'packaging/icon.svg', icons / 'readme-viewer.svg')
-    deb = output / f'README-Viewer-{version}-Linux-all.deb'
+    shutil.copy2(root / 'docs/brand-concepts/openit-icon.svg', icons / 'readme-viewer.svg')
+    deb = output / f'Openit-{version}-Linux-all.deb'
     subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(stage), str(deb)], check=True)
 for file in [archive, deb]:
     digest = hashlib.sha256(file.read_bytes()).hexdigest()

@@ -1,26 +1,28 @@
-# README Viewer
+<img src="docs/brand-concepts/openit-logo.svg" alt="Openit" width="260">
+
+# Openit
 
 **An offline workspace for Markdown, source code, and configuration files.**
 
 Read project READMEs with their diagrams and task lists. Open a source file to fold a function and edit a line in place. Navigate JSON trees and grouped INI settings.
 
+Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
+
 **[Download the latest release][release]** · [What’s new in 2.1.0][notes] · [Try without installing](#try-without-installing)
 
-![README Viewer desktop workspace showing a Markdown document, a Mermaid flowchart, an interactive checklist, and a table of contents](docs/screenshots/markdown-workspace.webp)
+![Openit with the Markdown editor, document preview and toolbar in the light theme](docs/screenshots/openit-light.png)
 
-*Markdown preview in the desktop app, with an offline Mermaid diagram and open tabs for code and configuration.*
+[View the same workspace in Openit’s dark theme](docs/screenshots/openit-dark.png).
 
 ## Download
 
-These are the **2.1.0** packages. The [release page][release] includes SHA-256 checksums and signed desktop updates.
+The [Openit 2.1.0 release][notes] includes the Windows x64 installer and its SHA-256 checksum.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
 | Windows | [x64 installer][windows] | Windows 10 or 11 with WebView2 |
-| Linux | [x64 Debian package][deb] or [x64 AppImage][appimage] | Compatible Linux with WebKitGTK 4.1 |
-| Android Preview | [ARM64 APK][arm64] or [x86_64 APK][x86_64] | Android 8.0 or later with an updated System WebView |
 
-Desktop users can upgrade through **Help → Check for updates**. For installation details, AppImage integration, and Android signing and save behavior, see the [native app guide](docs/native-app.md).
+Download and run the Windows installer to install or upgrade Openit. For Linux and Android builds from source, see the [native app guide](docs/native-app.md).
 
 ## Read and edit source code
 
@@ -42,13 +44,13 @@ Open SVG files as images, zoom in for details, or browse reusable SVG symbols in
 
 Jump between headings in Contents, tick a task in the rendered page, and view Mermaid diagrams offline. Export the document as standalone HTML or save a diagram as SVG. The demo includes flowcharts, sequence diagrams, and math labels. [View the sample document](docs/demo.md)
 
-Keep related files in tabs, compare two documents side by side, or use **Focus** to give one document the full window. On desktop, the last workspace reopens by default with saved files and local drafts. Manage this in **File → File settings → Restore open documents**. **View → Appearance** has light and dark themes, font choices, and adjustable title-bar opacity on supported desktops.
+Keep related files in tabs, compare two documents side by side, or use **Focus** to give one document the full window. On desktop, the last workspace reopens by default with saved files and local drafts. Manage recovery for Default in **File → File settings**. **View → Appearance** offers Openit’s light and dark themes, a system option, custom colors and fonts, and adjustable title-bar opacity on supported desktops.
 
 The interface is available in English and Persian. Mixed-direction Markdown renders each block according to its text, so Persian and English can appear in the same document.
 
 ## Get started
 
-1. Use **Open** or drag in a file. On Windows and Linux, you can also choose **README Viewer** from the system’s **Open with** menu for supported file types.
+1. Use **Open** or drag in a file. On Windows and Linux, you can also choose **Openit** from the system’s **Open with** menu for supported file types.
 2. Choose **Source**, **Split**, or **Preview**. To make changes from the rendered view, turn on **Edit in preview**.
 3. Press `Ctrl+S` to save. A new tab suggests a filename that matches its format, such as `Untitled.cpp`. On Android, the first save of an opened file creates a copy.
 
@@ -73,12 +75,8 @@ Chrome and Edge can save back to a file you’ve opened when the browser grants 
 
 Run the JavaScript tests with `npm ci && npm test`. For browser and platform checks, see [validation in the native app guide](docs/native-app.md#validation-status).
 
-[release]: https://github.com/k1nosraty/readme-viewer/releases/latest
-[notes]: https://github.com/k1nosraty/readme-viewer/releases/tag/v2.1.0
-[windows]: https://github.com/k1nosraty/readme-viewer/releases/download/v2.1.0/README.Viewer_2.1.0_x64-setup.exe
-[deb]: https://github.com/k1nosraty/readme-viewer/releases/download/v2.1.0/README.Viewer_2.1.0_amd64.deb
-[appimage]: https://github.com/k1nosraty/readme-viewer/releases/download/v2.1.0/README.Viewer_2.1.0_amd64.AppImage
-[arm64]: https://github.com/k1nosraty/readme-viewer/releases/download/v2.1.0/README-Viewer-2.1.0-Android-ARM64-Debug-Preview.apk
-[x86_64]: https://github.com/k1nosraty/readme-viewer/releases/download/v2.1.0/README-Viewer-2.1.0-Android-X86_64-Debug-Preview.apk
-[source]: https://github.com/k1nosraty/readme-viewer/archive/refs/tags/v2.1.0.zip
-[issues]: https://github.com/k1nosraty/readme-viewer/issues
+[release]: https://github.com/Amir3M/OPENiT/releases/latest
+[notes]: https://github.com/Amir3M/OPENiT/releases/tag/v2.1.0
+[windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.0/Openit_2.1.0_x64-setup.exe
+[source]: https://github.com/Amir3M/OPENiT/archive/refs/tags/v2.1.0.zip
+[issues]: https://github.com/Amir3M/OPENiT/issues

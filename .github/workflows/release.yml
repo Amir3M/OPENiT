@@ -41,7 +41,7 @@ jobs:
         shell: pwsh
         run: |
           $installer = (Get-ChildItem dist/*Setup.exe).FullName
-          $installDir = Join-Path $env:RUNNER_TEMP 'README Viewer Smoke'
+          $installDir = Join-Path $env:RUNNER_TEMP 'Openit Smoke'
           $process = Start-Process $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw 'Installation failed' }
           foreach ($asset in @('index.html', 'app.js', 'styles.css', 'src/tasks.js', 'vendor/marked.umd.js', 'Launch-README-Viewer.bat')) {
@@ -115,7 +115,7 @@ jobs:
         run: |
           mkdir -p dist
           version=$(node -p "require('./package.json').version")
-          apk="README-Viewer-$version-Android-Preview.apk"
+          apk="Openit-$version-Android-Preview.apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "dist/$apk"
           (cd dist && sha256sum "$apk" > "$apk.sha256")

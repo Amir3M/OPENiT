@@ -4,7 +4,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "README Viewer",
+        "title": "Openit",
         "width": 1200,
         "height": 820,
         "minWidth": 360,
@@ -19,7 +19,10 @@
   "bundle": {
     "windows": {
       "nsis": {
-        "installerHooks": "windows/open-with.nsh"
+        "template": "windows/installer.nsi",
+        "installerHooks": "windows/open-with.nsh",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
       }
     }
   }

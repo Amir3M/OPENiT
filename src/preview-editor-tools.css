@@ -1,0 +1,218 @@
+.preview-insert-tools {
+  position: fixed;
+  z-index: 85;
+  box-sizing: border-box;
+  inline-size: min(288px, calc(100vw - 16px));
+  max-block-size: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: var(--shadow-lg);
+  font: 13px/1.45 var(--sans);
+}
+
+.preview-insert-tools input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  color: var(--fg);
+  font: inherit;
+}
+
+.preview-insert-search {
+  margin-block-end: 4px;
+}
+
+.preview-insert-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  inline-size: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.preview-insert-option[aria-selected="true"] {
+  background: var(--accent-subtle);
+}
+
+.preview-insert-option:hover {
+  background: var(--bg-hover);
+}
+
+.preview-insert-option svg {
+  color: var(--accent);
+}
+
+.preview-insert-option small {
+  margin-inline-start: auto;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.preview-insert-form {
+  display: grid;
+  gap: 10px;
+  padding: 5px;
+}
+
+.preview-insert-field {
+  display: grid;
+  gap: 3px;
+  color: var(--fg-muted);
+}
+
+.preview-insert-field + .preview-insert-field {
+  margin-block-start: 7px;
+}
+
+.preview-table-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 8px;
+}
+
+.preview-table-size .preview-insert-field {
+  margin: 0;
+}
+
+.preview-insert-actions,
+.preview-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preview-insert-actions {
+  justify-content: flex-end;
+}
+
+.table-wrap > .preview-table-tools {
+  justify-content: flex-start;
+  margin: 4px 0 12px;
+}
+
+.preview-table-tools .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#preview[data-edit="1"] .table-wrap :is(th, td) {
+  min-inline-size: 64px;
+}
+
+#preview[data-edit="1"] :is(ul, ol).contains-task-list {
+  padding-inline-start: 1.4em;
+}
+
+#preview[data-edit="1"] > .contains-task-list {
+  margin-block-end: .7em;
+}
+
+#preview[data-edit="1"] .task-list-item + .task-list-item {
+  margin-block-start: .08em;
+}
+
+#preview[data-edit="1"] .task-list-item .rv-task {
+  inline-size: 14px;
+  block-size: 14px;
+  margin: 0;
+  margin-inline-start: -1.1em;
+  margin-inline-end: .12em;
+  vertical-align: -.12em;
+}
+
+#preview [data-preview-block-actions] {
+  position: relative;
+}
+
+#preview .preview-delete-block {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0;
+  inset-inline-end: -23px;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 23px;
+  block-size: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--fg-muted);
+  background: var(--bg);
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#preview [data-preview-block-actions="toolbar"] > .preview-delete-block {
+  position: static;
+  flex: none;
+  background: transparent;
+}
+
+#preview .code-bar > .preview-delete-block { margin-inline-start: 2px; }
+#preview .code-bar:has(> .preview-delete-block) > .code-copy { margin-inline-start: auto; }
+
+#preview .code-block[data-lang="mermaid"] > .preview-delete-block {
+  inset-block-start: 5px;
+  inset-inline-start: 5px;
+  inset-inline-end: auto;
+  z-index: 3;
+}
+
+#preview .preview-delete-detached {
+  inset-block-start: auto;
+  transform: translateY(-1.45em);
+}
+
+#preview [data-preview-deletable]:is(:hover, :focus-within) .preview-delete-block,
+#preview [data-preview-deletable]:hover + .preview-delete-detached,
+#preview .preview-delete-block:is(:hover, :focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#preview .preview-delete-block:hover,
+#preview .preview-delete-block:focus-visible {
+  color: var(--danger);
+  background: var(--bg-hover);
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  #preview .preview-delete-block {
+    inset-inline-end: -15px;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .preview-insert-option {
+    min-block-size: 44px;
+  }
+
+  #preview .preview-delete-block {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media print {
+  #preview .preview-delete-block {
+    display: none;
+  }
+}
