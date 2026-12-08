@@ -16,13 +16,16 @@ Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
 
 ## Download
 
-The [Openit 2.1.1 release][notes] includes the Windows x64 installer and its SHA-256 checksum.
+The [Openit 2.1.1 release][notes] includes Windows and Linux x64 downloads with SHA-256 checksums.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
 | Windows | [x64 installer][windows] | Windows 10 or 11 with WebView2 |
+| Linux | [x64 .deb][linux-deb] · [x64 AppImage][linux-appimage] | Compatible WebKitGTK 4.1 runtime |
 
-Download and run the Windows installer to install or upgrade Openit. For Linux and Android builds from source, see the [native app guide](docs/native-app.md).
+Download and run the Windows installer to install or upgrade Openit. On Linux, install the `.deb` with your package manager or make the AppImage executable and run it. For platform details and builds from source, see the [native app guide](docs/native-app.md).
+
+Starting with 2.1.1, **Help → Check for updates** checks this GitHub repository.
 
 ## Read and edit source code
 
@@ -79,5 +82,7 @@ Run the JavaScript tests with `npm ci && npm test`. For browser and platform che
 [release]: https://github.com/Amir3M/OPENiT/releases/latest
 [notes]: https://github.com/Amir3M/OPENiT/releases/tag/v2.1.1
 [windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_x64-setup.exe
+[linux-deb]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_amd64.deb
+[linux-appimage]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_amd64.AppImage
 [source]: https://github.com/Amir3M/OPENiT/archive/refs/tags/v2.1.1.zip
 [issues]: https://github.com/Amir3M/OPENiT/issues

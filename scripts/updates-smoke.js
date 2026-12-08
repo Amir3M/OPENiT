@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const output = path.resolve(__dirname, '../native-test-results'); fs.mkdirSync(output, { recursive: true });
-    await page.route('https://api.github.com/repos/k1nosraty/readme-viewer/releases/latest', route => route.fulfill({ json: { tag_name: 'v9.0.0', body: '# Changes\n<script>throw new Error("unsafe notes")</script>\n' + 'A long release note. '.repeat(80), assets: [] } }));
+    await page.route('https://api.github.com/repos/Amir3M/OPENiT/releases/latest', route => route.fulfill({ json: { tag_name: 'v9.0.0', body: '# Changes\n<script>throw new Error("unsafe notes")</script>\n' + 'A long release note. '.repeat(80), assets: [] } }));
     await page.goto(pathToFileURL(path.resolve(__dirname, '../index.html')).href);
     await page.waitForFunction(() => window.RVApp && RVApp.state.ready);
     for (const locale of ['en', 'fa']) for (const theme of ['light', 'dark']) for (const width of [1440, 320]) {
@@ -26,6 +26,7 @@ const { chromium } = require('playwright');
         assert.equal(await box.evaluate(node => node.querySelector('.modal-head').getBoundingClientRect().top >= node.getBoundingClientRect().top), true, 'dialog opens at its title');
         if (panel === 'about') assert.equal(await page.locator('#developerLink').getAttribute('href'), 'https://github.com/k1nosraty');
         else {
+          assert.equal(await page.locator('#releaseLink').getAttribute('href'), 'https://github.com/Amir3M/OPENiT/releases/latest');
           assert.equal(await page.locator('#updateNotes script').count(), 0);
           assert.equal(await page.locator('#btnUpdateInstall').isVisible(), true);
           // A notification never sits above the dialog or blocks its actions.

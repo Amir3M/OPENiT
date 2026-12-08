@@ -1,0 +1,104 @@
+name: Linux release packages
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA of the selected release ref
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_NET_RETRY: 2
+      CARGO_HTTP_TIMEOUT: 30
+    steps:
+      - name: Verify the selected commit
+        env:
+          EXPECTED_SHA: ${{ inputs.sha }}
+        run: test "$GITHUB_SHA" = "$EXPECTED_SHA"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Linux build dependencies
+        timeout-minutes: 8
+        run: |
+          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+            sudo sed -i 's|//azure.archive.ubuntu.com/|//archive.ubuntu.com/|g' /etc/apt/sources.list.d/ubuntu.sources
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Dpkg::Use-Pty=0 install --no-install-recommends -y libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Install locked JavaScript dependencies
+        timeout-minutes: 5
+        run: npm ci --fetch-retries=2 --fetch-timeout=30000
+      - name: Build and verify the Debian package
+        timeout-minutes: 15
+        run: |
+          npm run native:build -- --bundles deb --ci --no-sign -- --locked
+          shopt -s nullglob
+          packages=(src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" = 1
+          package="${packages[0]}"
+          version=$(node -p "require('./package.json').version")
+          test "$(dpkg-deb -f "$package" Package)" = readme-viewer
+          test "$(dpkg-deb -f "$package" Version)" = "$version"
+          test "$(dpkg-deb -f "$package" Architecture)" = amd64
+          test "$(stat -c %s "$package")" -le "$(node -p "require('./packaging/size-budgets.json').deb")"
+          dpkg-deb -x "$package" "$RUNNER_TEMP/openit-verify-deb"
+          test -x "$RUNNER_TEMP/openit-verify-deb/usr/bin/readme-viewer"
+          file -b "$RUNNER_TEMP/openit-verify-deb/usr/bin/readme-viewer" | grep -q 'ELF 64-bit LSB.*x86-64'
+          mkdir -p "$RUNNER_TEMP/openit-linux/deb"
+          name="Openit_${version}_amd64.deb"
+          cp "$package" "$RUNNER_TEMP/openit-linux/deb/$name"
+          (cd "$RUNNER_TEMP/openit-linux/deb"; sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openit-linux-deb
+          if-no-files-found: error
+          compression-level: 0
+          path: ${{ runner.temp }}/openit-linux/deb/*
+      - name: Build and verify the AppImage
+        timeout-minutes: 10
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 3m npm run tauri -- bundle --bundles appimage --ci --no-sign; then
+              break
+            fi
+            test "$attempt" -lt 3 || exit 1
+            sleep 5
+          done
+          shopt -s nullglob
+          packages=(src-tauri/target/release/bundle/appimage/*.AppImage)
+          test "${#packages[@]}" = 1
+          package="${packages[0]}"
+          test -x "$package"
+          file -b "$package" | grep -q 'ELF 64-bit LSB.*x86-64'
+          test "$(od -An -tx1 -j8 -N3 "$package" | tr -d ' \n')" = 414902
+          test "$(stat -c %s "$package")" -le "$(node -p "require('./packaging/size-budgets.json').appimage")"
+          version=$(node -p "require('./package.json').version")
+          mkdir -p "$RUNNER_TEMP/openit-linux/appimage"
+          name="Openit_${version}_amd64.AppImage"
+          cp "$package" "$RUNNER_TEMP/openit-linux/appimage/$name"
+          (cd "$RUNNER_TEMP/openit-linux/appimage"; sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openit-linux-appimage
+          if-no-files-found: error
+          compression-level: 0
+          path: ${{ runner.temp }}/openit-linux/appimage/*

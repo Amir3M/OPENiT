@@ -3,6 +3,11 @@ on:
   push:
     branches: [audit, feature/tauri-native-app, feature/document-workspace, feature/mermaid-diagrams, fix/linked-files, main, develop]
   workflow_dispatch:
+    inputs:
+      publish_signed_release:
+        description: Publish a signed release from the tagged main commit
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -18,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Require update signing for published releases
-        if: github.repository == 'k1nosraty/readme-viewer' && github.ref == 'refs/heads/main'
+        if: github.repository == 'Amir3M/OPENiT' && github.ref == 'refs/heads/main' && inputs.publish_signed_release
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -30,7 +35,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Verify the pushed release tag
-        if: github.repository == 'k1nosraty/readme-viewer' && github.ref == 'refs/heads/main'
+        if: github.repository == 'Amir3M/OPENiT' && github.ref == 'refs/heads/main' && inputs.publish_signed_release
         run: |
           version=$(node -p "require('./package.json').version")
           git fetch --no-tags origin "refs/tags/v$version:refs/tags/v$version"
@@ -240,7 +245,7 @@ jobs:
       - name: Restore stable Android Preview signing identity
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
-          REQUIRE_ANDROID_KEY: ${{ github.repository == 'k1nosraty/readme-viewer' && github.ref == 'refs/heads/main' }}
+          REQUIRE_ANDROID_KEY: ${{ github.repository == 'Amir3M/OPENiT' && github.ref == 'refs/heads/main' && inputs.publish_signed_release }}
         run: |
           python3 - <<'PYTHON'
           import base64, os
@@ -298,7 +303,7 @@ jobs:
     steps:
       - run: echo 'All native preview platform checks passed.'
   release:
-    if: github.repository == 'k1nosraty/readme-viewer' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Amir3M/OPENiT' && github.ref == 'refs/heads/main' && inputs.publish_signed_release
     needs: verified
     runs-on: ubuntu-24.04
     permissions:

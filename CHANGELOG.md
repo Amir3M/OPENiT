@@ -6,6 +6,7 @@
 
 - Refine the Openit light theme with near-white cream surfaces and soften its green accents. Use a deeper forest palette in dark mode, including the PDF viewer.
 - Move the Back and Forward buttons for local file history to the end of the toolbar.
+- Check for new versions in the Openit GitHub repository.
 
 ## 2.1.0 — 2026-11-14
 

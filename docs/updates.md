@@ -20,14 +20,15 @@ Cancelling leaves the update available. Windows restarts via its installer; Linu
 Package installation may require the OS's normal authorization.
 
 Only stable versions newer than the installed version are offered. Pre-releases and downgrades
-are excluded. The endpoint remains the original
-[`latest.json` on k1nosraty/readme-viewer](https://github.com/k1nosraty/readme-viewer/releases/latest/download/latest.json). Native requests use the
+are excluded. Starting with Openit 2.1.1, the endpoint is
+[`latest.json` on Amir3M/OPENiT](https://github.com/Amir3M/OPENiT/releases/latest/download/latest.json). Native requests use the
 OS TLS implementation and certificate store; legacy ZIP updater support is omitted because our
 release assets are raw installers. Android does not link the desktop updater plugin.
 
-Unsigned/older releases remain available through the official GitHub download flow. A failed
-signature never falls back to executing an unverified file inside the app. Network errors remain
-visible in the update dialog, with retry and release-history actions.
+Releases without a signed manifest are found through the same repository's public GitHub release API.
+The app opens their downloads in the browser for manual installation. A failed signature never falls
+back to executing an unverified file inside the app. Network errors remain visible in the update dialog,
+with retry and release-history actions.
 
 ## One-time release setup
 
@@ -66,17 +67,18 @@ The Android key is a development Preview identity; production/Play Store signing
 An old APK signed with a different, temporary CI debug key requires a one-time reinstall. Save
 user documents outside the app first; uninstalling can remove local drafts.
 
-The signed release job runs on the original update repository's main branch and requires both signing identities. The Openit repository runs the native checks and publishes its Windows installer separately as a manual download.
+The signed release job runs on the Openit repository's main branch when dispatched with
+`publish_signed_release`. It requires both signing identities. Openit can also publish manual
+Windows and Linux downloads with checksums.
 
 ## Publishing the next signed updater release
 
 1. Bump `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and
    `src-tauri/tauri.conf.json` to the same stable version. Update `RELEASE-NOTES.md`.
    The prepared native/portable HTML version is filled from `package.json` during packaging.
-2. Update main and develop to the same tested release commit and create an annotated version
-   tag pointing to that commit. Push the branches and tag together, for example:
-   `git push --atomic origin main develop refs/tags/v1.5.1` (substitute the release version).
-   Main CI verifies the pushed tag resolves to its exact commit before building.
+2. Push the tested release commit to main and push a version tag pointing to the same commit.
+   Dispatch the native workflow on main with `publish_signed_release` enabled. The workflow
+   verifies that the pushed tag resolves to its exact commit before building.
    The existing native workflow runs JavaScript/browser tests, native install/save
    checks and size budgets. It signs the Windows installer, AppImage and deb with version-bound
    signatures and restores the fixed Android signing identity before building per-ABI APKs.
@@ -97,7 +99,7 @@ Browser/portable copies use the portable download if published, or the release p
 The GitHub API metadata request omits credentials and never includes document content or paths.
 Only `api.github.com` is added to the WebView's connection policy; general network access remains
 restricted. Release notes are displayed as text, and external download links are constrained to
-the original update repository's release URLs. Offline editing and rendering remain available when checks fail.
+the Openit repository's release URLs. Offline editing and rendering remain available when checks fail.
 
 ## Validation
 

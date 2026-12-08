@@ -3,7 +3,7 @@
   'use strict';
   var RV = window.RV = window.RV || {}, app, info, candidate = null, checking = null, busy = false, installed = false;
   var panel = 'updates', returnFocus, statusKey = 'updates.ready', statusArgs, lastAttempt = 0, dismissed = '';
-  var REPO = 'https://github.com/k1nosraty/readme-viewer', INTERVAL = 12 * 60 * 60 * 1000;
+  var REPOSITORY = 'Amir3M/OPENiT', REPO = 'https://github.com/' + REPOSITORY, INTERVAL = 12 * 60 * 60 * 1000;
   var automatic = null;
   try { automatic = JSON.parse(localStorage.getItem('rv.updates.auto')); } catch (_) { /* Use the platform default. */ }
   function byId(id) { return document.getElementById(id); }
@@ -56,19 +56,44 @@
     if (nativeApp()) return RV.Native.openExternal(url);
     window.open(url, '_blank', 'noopener,noreferrer'); return Promise.resolve(true);
   }
+  function assetPatterns() {
+    if (info.platform === 'android') {
+      if (info.arch === 'aarch64') return [/-Android-ARM64-Debug-Preview\.apk$/i];
+      if (info.arch === 'x86_64') return [/-Android-X86_64-Debug-Preview\.apk$/i];
+      return [];
+    }
+    if (info.platform === 'windows' && info.arch === 'x86_64') return [/_x64-setup\.exe$/i];
+    if (info.platform === 'linux' && info.arch === 'x86_64') return [/_amd64\.deb$/i, /_amd64\.AppImage$/i];
+    return [/-Portable\.zip$/i];
+  }
+  function trustedAssetUrl(asset, tag) {
+    if (/[\\/]/.test(asset.name) || typeof asset.browser_download_url !== 'string') return null;
+    try {
+      var url = new URL(asset.browser_download_url), path = url.pathname.split('/');
+      if (url.origin !== 'https://github.com' || url.username || url.password || url.search || url.hash ||
+          path.length !== 7 || path.slice(1, 3).join('/').toLowerCase() !== REPOSITORY.toLowerCase() ||
+          path[3] !== 'releases' || path[4] !== 'download' ||
+          decodeURIComponent(path[5]) !== tag || decodeURIComponent(path[6]) !== asset.name) return null;
+      return REPO + '/releases/download/' + encodeURIComponent(tag) + '/' + encodeURIComponent(asset.name);
+    } catch (_) { return null; }
+  }
   function downloadUrl(release) {
     var assets = Array.isArray(release.assets) ? release.assets : [];
-    var pattern = info.platform === 'android' ? (info.arch === 'aarch64' ? /-Android-ARM64-Debug-Preview\.apk$/ : info.arch === 'x86_64' ? /-Android-X86_64-Debug-Preview\.apk$/ : null)
-      : info.platform === 'windows' && info.arch === 'x86_64' ? /-setup\.exe$/
-      : info.platform === 'linux' && info.arch === 'x86_64' ? /_amd64\.deb$/ : /-Portable\.zip$/;
-    var asset = pattern && assets.find(function (item) { return item && pattern.test(item.name); });
-    var prefix = REPO + '/releases/download/' + encodeURIComponent(release.tag_name) + '/';
-    return asset && typeof asset.browser_download_url === 'string' && asset.browser_download_url.indexOf(prefix) === 0 ? asset.browser_download_url : REPO + '/releases/tag/' + encodeURIComponent(release.tag_name);
+    var urls = assetPatterns().map(function (pattern) {
+      for (var item of assets) {
+        if (!item || typeof item.name !== 'string' || !pattern.test(item.name)) continue;
+        var url = trustedAssetUrl(item, release.tag_name);
+        if (url) return url;
+      }
+      return null;
+    }).filter(Boolean);
+    // Let Linux users choose their package when both formats are available.
+    return urls.length === 1 ? urls[0] : REPO + '/releases/tag/' + encodeURIComponent(release.tag_name);
   }
   async function publicRelease() {
     var controller = new AbortController(), timer = setTimeout(function () { controller.abort(); }, 15000);
     try {
-      var response = await fetch('https://api.github.com/repos/k1nosraty/readme-viewer/releases/latest', { signal: controller.signal, credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+      var response = await fetch('https://api.github.com/repos/' + REPOSITORY + '/releases/latest', { signal: controller.signal, credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
       if (response.status === 404) return null;
       if (!response.ok) throw new Error('Release check failed');
       var release = await response.json();

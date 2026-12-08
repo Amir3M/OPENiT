@@ -6,6 +6,9 @@ const os = require('node:os');
 const path = require('node:path');
 const harness = require('./helpers/dom');
 const { manifest } = require('../scripts/updater-manifest');
+const repository = 'https://github.com/Amir3M/OPENiT';
+const release = repository + '/releases/tag/v1.5.0';
+const downloads = repository + '/releases/download/v1.5.0/';
 
 async function load(t, options = {}) {
   const calls = [], storage = new Map([['rv.updates.auto', JSON.stringify(!!options.automatic)]]);
@@ -48,7 +51,7 @@ test('automatic native checks announce an update without interrupting work or se
   await updates.check(false);
   assert.equal(document.getElementById('serviceModal').hidden, true);
   assert.equal(document.getElementById('updateBanner').hidden, false);
-  assert.equal(calls[0].url, 'https://api.github.com/repos/k1nosraty/readme-viewer/releases/latest');
+  assert.equal(calls[0].url, 'https://api.github.com/repos/Amir3M/OPENiT/releases/latest');
   assert.equal(calls[0].init.credentials, 'omit'); assert.equal(calls[0].init.body, undefined);
   document.getElementById('btnUpdateDetails').click();
   assert.equal(document.getElementById('updateNotes').querySelector('img'), null, 'release notes are plain text');
@@ -84,19 +87,61 @@ test('signed installation waits for document confirmation, flushes recovery and 
 
 test('failed signature verification never reaches document confirmation or installation', async t => {
   let installed = false, confirmed = false;
-  const { app, document, updates } = await load(t, { native: { checkUpdate: async () => ({ version: '1.5.0', download: async () => { throw new Error('signature mismatch'); }, install: async () => { installed = true; }, close: async () => {} }) } });
+  const { app, document, updates, calls } = await load(t, { native: { checkUpdate: async () => ({ version: '1.5.0', download: async () => { throw new Error('signature mismatch'); }, install: async () => { installed = true; }, close: async () => {} }) } });
   app.confirmAllDirty = async () => { confirmed = true; return true; };
   await updates.check(true); await updates.install();
   assert.equal(installed, false); assert.equal(confirmed, false);
+  assert.deepEqual(calls, [], 'a signature error never becomes an external download');
   assert.match(document.getElementById('updateStatus').textContent, /could not be verified/);
   assert.equal(document.getElementById('btnServiceDone').disabled, false);
+});
+
+test('a desktop release without signed update metadata offers a trusted manual Windows download', async t => {
+  const name = 'Openit_1.5.0_x64-setup.exe';
+  const candidate = { name, browser_download_url: 'https://github.com/amir3m/openit/releases/download/v1.5.0/' + name };
+  const wrongArchitecture = 'Openit_1.5.0_arm64-setup.exe';
+  const assets = [{ name: wrongArchitecture, browser_download_url: downloads + wrongArchitecture }, candidate];
+  const { app, updates, calls, document } = await load(t, { native: { checkUpdate: async () => { throw new Error('latest.json not found'); } }, assets });
+  app.confirmAllDirty = async () => assert.fail('manual downloads never start the native install flow');
+  assert.equal(await updates.check(true), true);
+  assert.match(document.getElementById('btnUpdateInstall').textContent, /Download update/);
+  await updates.install();
+  assert.equal(calls.at(-1), downloads + name);
+
+  for (const invalid of [
+    'https://github.com.example.com/Amir3M/OPENiT/releases/download/v1.5.0/' + name,
+    'https://github.com/Other/OPENiT/releases/download/v1.5.0/' + name,
+    repository + '/releases/download/v1.5.1/' + name,
+    downloads + 'different_x64-setup.exe',
+    downloads + 'directory/' + name,
+    downloads + name + '?redirect=elsewhere',
+    downloads.replace('https://', 'http://') + name
+  ]) {
+    candidate.browser_download_url = invalid;
+    await updates.check(true); await updates.install();
+    assert.equal(calls.at(-1), release, invalid);
+  }
+});
+
+test('manual Linux updates offer either sole package or the release page for a format choice', async t => {
+  const deb = 'Openit_1.5.0_amd64.deb', appImage = 'Openit_1.5.0_amd64.AppImage';
+  const assets = [{ name: appImage, browser_download_url: downloads + appImage }];
+  const { updates, calls } = await load(t, { native: { appInfo: async () => ({ version: '1.4.0', platform: 'linux', arch: 'x86_64' }) }, assets });
+  await updates.check(true); await updates.install();
+  assert.equal(calls.at(-1), downloads + appImage);
+  assets.push({ name: deb, browser_download_url: downloads + deb });
+  await updates.check(true); await updates.install();
+  assert.equal(calls.at(-1), release);
+  assets.shift();
+  await updates.check(true); await updates.install();
+  assert.equal(calls.at(-1), downloads + deb);
 });
 
 test('Android selects the matching ABI and ignores foreign asset URLs', async t => {
   const name = 'README-Viewer-1.5.0-Android-ARM64-Debug-Preview.apk';
   const { updates, calls } = await load(t, { native: { appInfo: async () => ({ version: '1.4.0', platform: 'android', arch: 'aarch64' }) }, assets: [{ name, browser_download_url: 'https://evil.example/file.apk' }] });
   await updates.check(true); await updates.install();
-  assert.equal(calls.at(-1), 'https://github.com/k1nosraty/readme-viewer/releases/tag/v1.5.0');
+  assert.equal(calls.at(-1), release);
 });
 
 test('release manifests require every signed desktop installer and preserve safe download paths', t => {
@@ -108,7 +153,7 @@ test('release manifests require every signed desktop installer and preserve safe
   const value = manifest(directory, '1.5.0', 'notes');
   assert.equal(Object.keys(value.platforms).length, 3);
   assert.equal(value.platforms['linux-x86_64-deb'].url,
-    'https://github.com/k1nosraty/readme-viewer/releases/download/v1.5.0/README.Viewer_1.5.0_amd64.deb');
+    downloads + 'README.Viewer_1.5.0_amd64.deb');
   const deb = path.join(directory, 'README.Viewer_1.5.0_amd64.deb');
   const spacedDeb = path.join(directory, 'README Viewer_1.5.0_amd64.deb');
   fs.renameSync(deb, spacedDeb);
