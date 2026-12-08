@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Openit
+Name=OPENiT
 Comment={{comment}}
 Exec={{exec}} %f
 Icon={{icon}}

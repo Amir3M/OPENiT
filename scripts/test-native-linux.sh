@@ -68,7 +68,7 @@ try:
     desktop=os.environ['NATIVE_TEST_DESKTOP']
     config=configparser.ConfigParser(interpolation=None)
     config.read(desktop)
-    assert config['Desktop Entry']['Name'] == 'Openit'
+    assert config['Desktop Entry']['Name'] == 'OPENiT'
     mime_types=config['Desktop Entry']['MimeType'].split(';')
     assert {'text/markdown','application/json','text/plain','text/x-python','application/vnd.dart','text/x-go','text/rust','text/html','image/svg+xml'}.issubset(mime_types)
     with tempfile.TemporaryDirectory() as directory:

@@ -14,7 +14,7 @@
 
   var DICT = {
     en: {
-      "about.title": "About Openit",
+      "about.title": "About OPENiT",
       "about.versionLabel": "Version",
       "about.version": "Installed version: {version}",
       "about.description": "Offline Markdown reading and editing, with full Mermaid diagrams.",
@@ -79,7 +79,7 @@
       'appearance.heading': 'Appearance',
       'appearance.live': 'Preview changes in your workspace.',
       'appearance.accent': 'Accent color',
-      'appearance.openit': 'Openit',
+      'appearance.openit': 'OPENiT',
       'appearance.custom': 'Custom color',
       'appearance.hex': 'Hex color',
       'appearance.invalid': 'Use a hex color such as #20834A.',
@@ -198,7 +198,7 @@
       'compare.resize': 'Resize document views',
       'compare.readOnly': 'Read only · Open in main pane to edit',
       'compare.needTab': 'Open another document to view side by side.',
-      'app.name': 'Openit',
+      'app.name': 'OPENiT',
       'tabs.label': 'Documents',
       'workspace.title': 'Workspaces and sessions',
       'workspace.default': 'Default workspace',
@@ -326,6 +326,8 @@
       'baseUrl.placeholder': 'https://github.com/user/repo/blob/main/',
 
       'editor.placeholder': 'Type or paste text here, or drop a file into this window.',
+      'clipboard.changed': 'The document or selection changed while reading the clipboard. Paste again.',
+      'clipboard.skippedImages': 'Some images could not be pasted. Try copying each image directly and pasting it again.',
       'resizer.hint': 'Drag to resize the panes',
       'toc.anchor': 'Link to this section',
 
@@ -474,7 +476,7 @@
     },
 
     fa: {
-      "about.title": "دربارهٔ Openit",
+      "about.title": "دربارهٔ OPENiT",
       "about.versionLabel": "نسخه",
       "about.version": "نسخهٔ نصب‌شده: {version}",
       "about.description": "مطالعه و ویرایش آفلاین مارک‌داون، همراه با پشتیبانی کامل از نمودارهای Mermaid.",
@@ -539,7 +541,7 @@
       'appearance.heading': 'شخصی‌سازی ظاهر',
       'appearance.live': 'تغییرات را همین حالا روی محیط برنامه ببینید.',
       'appearance.accent': 'رنگ تأکیدی',
-      'appearance.openit': 'Openit',
+      'appearance.openit': 'OPENiT',
       'appearance.custom': 'رنگ دلخواه',
       'appearance.hex': 'کد رنگ',
       'appearance.invalid': 'کد رنگی مانند ‎#20834A وارد کنید.',
@@ -705,7 +707,7 @@
       'tabs.switchHorizontal': 'تغییر به تب‌های افقی',
       'tabs.untitled': 'بدون نام',
       'tabs.previewEmpty': 'هنوز محتوایی ندارد',
-      'app.name': 'Openit',
+      'app.name': 'OPENiT',
       'heading.anchor': 'پیوند به این بخش: {title}',
 
       'action.open': 'باز کردن',
@@ -786,6 +788,8 @@
       'baseUrl.placeholder': 'https://github.com/user/repo/blob/main/',
 
       'editor.placeholder': 'اینجا بنویسید، متن را بچسبانید یا فایلی را در پنجره رها کنید.',
+      'clipboard.changed': 'سند یا بخش انتخابی هنگام خواندن کلیپ‌بورد تغییر کرد. دوباره جای‌گذاری کنید.',
+      'clipboard.skippedImages': 'بعضی تصویرها وارد نشدند. خود تصویر را جداگانه کپی و دوباره جای‌گذاری کنید.',
       'resizer.hint': 'برای تغییر اندازه بکشید',
       'toc.anchor': 'پیوند به این بخش',
 

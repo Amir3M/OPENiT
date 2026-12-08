@@ -1,5 +1,6 @@
 !define RV_DOCUMENT_PROGID "io.github.readmeviewer.viewer.Document"
 !define RV_LEGACY_PRODUCT_NAME "README Viewer"
+!define RV_PREVIOUS_PRODUCT_NAME "Openit"
 
 !macro RV_OPEN_WITH_EXTENSIONS operation
   !insertmacro ${operation} ".md"
@@ -95,28 +96,95 @@
   DeleteRegKey /ifempty HKCU "Software\Classes\${extension}"
 !macroend
 
-!macro RV_RENAME_SHORTCUT folder
-  !insertmacro IsShortcutTarget "${folder}\${RV_LEGACY_PRODUCT_NAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-  Pop $0
-  ${If} $0 = 1
-    ${If} ${FileExists} "${folder}\${PRODUCTNAME}.lnk"
-      !insertmacro IsShortcutTarget "${folder}\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+!macro RV_RENAME_SHORTCUT source destination old_name
+  ; FindFirst returns the actual spelling even when the lookup ignores case.
+  ClearErrors
+  FindFirst $0 $4 "${source}\${old_name}.lnk"
+  ${IfNot} ${Errors}
+    FindClose $0
+    !insertmacro IsShortcutTarget "${source}\$4" "$INSTDIR\${MAINBINARYNAME}.exe"
+    Pop $0
+    ${If} $0 = 0
+    ${AndIf} $OldMainBinaryName != ""
+    ${AndIf} $OldMainBinaryName != "${MAINBINARYNAME}.exe"
+      !insertmacro IsShortcutTarget "${source}\$4" "$INSTDIR\$OldMainBinaryName"
       Pop $0
       ${If} $0 = 1
-        Delete "${folder}\${RV_LEGACY_PRODUCT_NAME}.lnk"
+        !insertmacro SetShortcutTarget "${source}\$4" "$INSTDIR\${MAINBINARYNAME}.exe"
+        !insertmacro IsShortcutTarget "${source}\$4" "$INSTDIR\${MAINBINARYNAME}.exe"
+        Pop $0
       ${EndIf}
-    ${Else}
-      Rename "${folder}\${RV_LEGACY_PRODUCT_NAME}.lnk" "${folder}\${PRODUCTNAME}.lnk"
+    ${EndIf}
+    ${If} $0 = 1
+      ${If} "${source}\$4" == "${destination}\${PRODUCTNAME}.lnk"
+        ${If} $4 S!= "${PRODUCTNAME}.lnk"
+          ; Case-only changes go through a distinct name on case-insensitive drives.
+          ClearErrors
+          GetTempFileName $5 "${source}"
+          ${IfNot} ${Errors}
+            Delete "$5"
+            Rename "${source}\$4" "$5"
+            ${IfNot} ${Errors}
+              Rename "$5" "${destination}\${PRODUCTNAME}.lnk"
+              ${If} ${Errors}
+                Rename "$5" "${source}\$4"
+              ${EndIf}
+            ${EndIf}
+          ${EndIf}
+        ${EndIf}
+      ${ElseIf} ${FileExists} "${destination}\${PRODUCTNAME}.lnk"
+        !insertmacro IsShortcutTarget "${destination}\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+        Pop $0
+        ${If} $0 = 1
+          Delete "${source}\$4"
+          ${If} "${source}" != "${destination}"
+            RMDir "${source}"
+          ${EndIf}
+        ${EndIf}
+      ${Else}
+        CreateDirectory "${destination}"
+        ClearErrors
+        Rename "${source}\$4" "${destination}\${PRODUCTNAME}.lnk"
+        ${IfNot} ${Errors}
+        ${AndIf} "${source}" != "${destination}"
+          RMDir "${source}"
+        ${EndIf}
+      ${EndIf}
     ${EndIf}
   ${EndIf}
 !macroend
 
-!macro NSIS_HOOK_POSTINSTALL
-  ; Keep the existing shortcuts installed by the previous brand on in-place upgrades.
+!macro RV_MIGRATE_BRANDED_SHORTCUTS
   Push $0
-  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS"
-  !insertmacro RV_RENAME_SHORTCUT "$DESKTOP"
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  !insertmacro RV_RENAME_SHORTCUT "$DESKTOP" "$DESKTOP" "${RV_PREVIOUS_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$DESKTOP" "$DESKTOP" "${RV_LEGACY_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS" "$SMPROGRAMS" "${RV_PREVIOUS_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS" "$SMPROGRAMS" "${RV_LEGACY_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS\${RV_LEGACY_PRODUCT_NAME}" "$SMPROGRAMS" "${RV_PREVIOUS_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS\${RV_LEGACY_PRODUCT_NAME}" "$SMPROGRAMS" "${RV_LEGACY_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS\${RV_PREVIOUS_PRODUCT_NAME}" "$SMPROGRAMS" "${RV_PREVIOUS_PRODUCT_NAME}"
+  !insertmacro RV_RENAME_SHORTCUT "$SMPROGRAMS\${RV_PREVIOUS_PRODUCT_NAME}" "$SMPROGRAMS" "${RV_LEGACY_PRODUCT_NAME}"
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
   Pop $0
+!macroend
+
+!macro RV_CREATE_SHORTCUT path
+  ${IfNot} ${FileExists} "${path}"
+    CreateShortcut "${path}" "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro SetLnkAppUserModelId "${path}"
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
   WriteRegStr HKCU "Software\Classes\${RV_DOCUMENT_PROGID}" "" "${PRODUCTNAME}"
   WriteRegStr HKCU "Software\Classes\${RV_DOCUMENT_PROGID}\DefaultIcon" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0"
   WriteRegStr HKCU "Software\Classes\${RV_DOCUMENT_PROGID}\shell\open\command" "" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""

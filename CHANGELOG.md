@@ -4,9 +4,11 @@
 
 ## 2.1.1 — 2026-12-08
 
-- Refine the Openit light theme with near-white cream surfaces and soften its green accents. Use a deeper forest palette in dark mode, including the PDF viewer.
+- Refine the OPENiT light theme with near-white cream surfaces and soften its green accents. Use a deeper forest palette in dark mode, including the PDF viewer.
 - Move the Back and Forward buttons for local file history to the end of the toolbar.
-- Check for new versions in the Openit GitHub repository.
+- Check for new versions in the OPENiT GitHub repository.
+- Preserve images when pasting Markdown from the clipboard, including mixed text and images.
+- Use OPENiT as the displayed app, installer, and launcher name.
 
 ## 2.1.0 — 2026-11-14
 

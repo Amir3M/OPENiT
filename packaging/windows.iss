@@ -3,15 +3,15 @@
 #endif
 [Setup]
 AppId={{4D649901-2759-42C2-9093-CFB3C0A4AA6B}
-AppName=Openit
+AppName=OPENiT
 AppVersion={#AppVersion}
 AppPublisher=k1nosraty
 AppPublisherURL=https://github.com/k1nosraty/readme-viewer
 DefaultDirName={localappdata}\Programs\README Viewer
-DefaultGroupName=Openit
+DefaultGroupName=OPENiT
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=Openit-{#AppVersion}-Windows-Setup
+OutputBaseFilename=OPENiT-{#AppVersion}-Windows-Setup
 SetupIconFile=..\src-tauri\icons\icon.ico
 Compression=lzma2
 SolidCompression=yes
@@ -32,8 +32,8 @@ Source: "..\docs\brand-concepts\openit-logo.svg"; DestDir: "{app}\docs\brand-con
 Source: "..\src\*"; DestDir: "{app}\src"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\vendor\*"; DestDir: "{app}\vendor"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\Openit"; Filename: "{app}\index.html"; IconFilename: "{app}\openit.ico"
-Name: "{autodesktop}\Openit"; Filename: "{app}\index.html"; IconFilename: "{app}\openit.ico"; Tasks: desktopicon
-Name: "{group}\Uninstall Openit"; Filename: "{uninstallexe}"
+Name: "{group}\OPENiT"; Filename: "{app}\index.html"; IconFilename: "{app}\openit.ico"
+Name: "{autodesktop}\OPENiT"; Filename: "{app}\index.html"; IconFilename: "{app}\openit.ico"; Tasks: desktopicon
+Name: "{group}\Uninstall OPENiT"; Filename: "{uninstallexe}"
 [Run]
-Filename: "{app}\index.html"; Description: "Open Openit"; Flags: shellexec nowait postinstall skipifsilent
+Filename: "{app}\index.html"; Description: "Open OPENiT"; Flags: shellexec nowait postinstall skipifsilent

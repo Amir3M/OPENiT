@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const entry = path.join(root, process.argv.includes('--prepared') ? 'native-dist/index.html' : 'index.html');
 const viewport = { width: 1440, height: 900 };
 const sample = [
-  '# Openit release checklist',
+  '# OPENiT release checklist',
   '',
   'Track the desktop and Android builds in one Markdown document.',
   'See the [build guide](docs/build.md) for the release steps.',
@@ -25,7 +25,7 @@ const sample = [
   '| Android | Launcher assets |',
   '',
   '```js',
-  '// Openit reads and edits documents offline.',
+  '// OPENiT reads and edits documents offline.',
   'const release = { version: "' + version + '", offline: true };',
   '```',
   '',
@@ -83,7 +83,7 @@ async function checkBrand(page) {
   await page.locator('#brandMark').click();
   await page.locator('[aria-controls="menuHelp"]').click();
   await page.locator('#btnAbout').click();
-  const logo = page.getByRole('img', { name: 'Openit', exact: true });
+  const logo = page.getByRole('img', { name: 'OPENiT', exact: true });
   await logo.waitFor();
   await logo.evaluate(image => image.decode());
   assert.deepEqual(await logo.evaluate(image => [image.naturalWidth, image.naturalHeight]), [780, 276]);
@@ -98,7 +98,7 @@ async function capture(browser) {
     await page.evaluate(source => {
       document.getElementById('captionButtons').hidden = false;
       document.getElementById('titlebarDrag').hidden = false;
-      RVApp.setDoc(source, 'Openit release.md');
+      RVApp.setDoc(source, 'OPENiT release.md');
       RVApp.setMode('split');
     }, sample);
     await page.locator('#preview .hljs-keyword').first().waitFor();
@@ -133,7 +133,7 @@ async function capture(browser) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await open(page);
-    assert.equal(await page.title(), 'Openit');
+    assert.equal(await page.title(), 'OPENiT');
     assert.equal(await page.evaluate(() => RVApp.state.theme), 'auto');
     const light = await palette(page);
     assertOpenit(light, 'light');
@@ -171,6 +171,6 @@ async function capture(browser) {
     assert.deepEqual(errors, []);
 
     if (process.argv.includes('--screenshots')) await capture(browser);
-    console.log('Openit identity, first launch, manual Dark, System changes and custom appearance relaunch passed.');
+    console.log('OPENiT identity, first launch, manual Dark, System changes and custom appearance relaunch passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

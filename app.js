@@ -1,5 +1,5 @@
 /*
- * app.js — Openit application shell.
+ * app.js — OPENiT application shell.
  *
  * Responsibilities: DOM wiring, application state, settings persistence, file I/O and the render
  * pipeline. Everything that can be reasoned about without a DOM lives in src/ and is unit tested:
@@ -2269,7 +2269,12 @@
   }
 
   function editPreviewSource(start, end, replacement, caret, inputType) {
-    if (!directMarkdownEditing() || pendingSave || pendingDiscard || start < 0 || end < start || end > el.editor.value.length) return false;
+    if (!directMarkdownEditing() || pendingSave) return false;
+    return replaceMarkdownSource(start, end, replacement, caret, inputType, true);
+  }
+
+  function replaceMarkdownSource(start, end, replacement, caret, inputType, inPreview) {
+    if (!activeTab || state.format !== 'markdown' || pendingDiscard || workspaceOperation || start < 0 || end < start || end > el.editor.value.length) return false;
     var editor = el.editor;
     if (editor.value.slice(start, end) === replacement) return true;
     editor.setSelectionRange(start, end);
@@ -2277,7 +2282,27 @@
     editor.setRangeText(replacement, start, end, 'end');
     editor.setSelectionRange(caret, caret);
     markDirtyFromValue(inputType);
-    render({ immediate: true, previewCaret: caret, annotationEdit: { start: start, end: end, replacement: replacement } });
+    render({ immediate: true, previewCaret: inPreview ? caret : null, annotationEdit: { start: start, end: end, replacement: replacement } });
+    return true;
+  }
+
+  function pasteMarkdownImages(event, selectionUnchanged, insert) {
+    if (!event.clipboardData || state.format !== 'markdown') return false;
+    var pending = RV.Clipboard.readMarkdown(event.clipboardData);
+    if (!pending) return false;
+    event.preventDefault();
+    var editor = el.editor, source = editor.value, documentId = state.documentId;
+    var plain = event.clipboardData.getData('text/plain');
+    function finish(result) {
+      if (editor !== el.editor || documentId !== state.documentId || editor.value !== source || !selectionUnchanged()) {
+        toast(t('clipboard.changed'), 'warning'); return;
+      }
+      if (result.text && !insert(result.text)) {
+        toast(t('clipboard.changed'), 'warning'); return;
+      }
+      if (result.skippedImages) toast(t('clipboard.skippedImages'), 'warning');
+    }
+    pending.then(finish, function () { finish({ text: plain, skippedImages: true }); });
     return true;
   }
 
@@ -3479,6 +3504,16 @@
     el.editor.addEventListener('compositionstart', function () { composing = true; });
     el.editor.addEventListener('compositionend', function () { composing = false; });
 
+    editor.addEventListener('paste', function (event) {
+      if (editor !== el.editor || composing) return;
+      var start = editor.selectionStart, end = editor.selectionEnd;
+      pasteMarkdownImages(event, function () {
+        return !composing && editor.selectionStart === start && editor.selectionEnd === end;
+      }, function (text) {
+        return replaceMarkdownSource(start, end, text, start + text.length, 'insertFromPaste', false);
+      });
+    });
+
     el.editor.addEventListener('input', function (e) {
       // An IME may finish after focus has already moved to another document.
       if (editor !== el.editor) {
@@ -4374,7 +4409,7 @@
   /* ------------------------------------------------------------------ sample */
 
   var SAMPLE = [
-    '# Openit',
+    '# OPENiT',
     '',
     'A local, offline Markdown reader. This sample doubles as a rendering test:',
     'headings, tables, code, links, **bold**, *italic*, ~~strikethrough~~ and `inline code`.',
@@ -4438,7 +4473,7 @@
     "",
     "```mermaid",
     "mindmap",
-    "  root((Openit))",
+    "  root((OPENiT))",
     "    Reading",
     "      Tabs",
     "      Search",
@@ -4615,6 +4650,7 @@
     applyTabLayout();
     markdownEditor = RV.PreviewEditor.create({
       preview: el.preview, readSource: function () { return el.editor.value; }, replace: editPreviewSource, t: t,
+      pasteImages: pasteMarkdownImages,
       getTasks: function () { return state.taskSource === el.editor.value ? state.tasks : []; },
       undo: undoEdit,
       undoKey: function (event) {

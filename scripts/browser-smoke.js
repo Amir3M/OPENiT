@@ -105,6 +105,36 @@ async function checkDirectPreviewEditing(page) {
   assert.equal(await page.locator('#preview [data-preview-text-editor], #preview .preview-table-tools, #preview .preview-delete-block').count(), 0);
 }
 
+async function checkClipboardImages(page) {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNgSHP5/24mAAiHAzGfzqkuAAAAAElFTkSuQmCC';
+  const before = 'متنِ پیش از تصویر';
+  const after = 'متنِ بعد از تصویر';
+  await page.evaluate(() => {
+    RVApp.setMode('split');
+    RVApp.setDoc('', 'clipboard.md');
+    RVApp.el.editor.focus();
+  });
+  const editor = page.locator('#editor');
+  await editor.evaluate((input, { png, before, after }) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', before + '\n' + after);
+    clipboardData.setData('text/html', '<p>' + before + '</p><img src="data:image/png;base64,' + png +
+      '" alt="نمودار"><p>' + after + '</p>');
+    input.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+  }, { png, before, after });
+  const image = page.locator('#preview img');
+  await image.waitFor();
+  assert.deepEqual(await image.evaluate(async node => {
+    await node.decode();
+    return [node.naturalWidth, node.naturalHeight];
+  }), [2, 1], 'the pasted image decodes in the browser');
+  const source = await editor.inputValue();
+  const imagePosition = source.indexOf(png);
+  assert.ok(source.includes(before) && source.indexOf(before) < imagePosition && imagePosition < source.indexOf(after));
+  await page.keyboard.press('Control+z');
+  assert.equal(await editor.inputValue(), '', 'rich paste is one undoable edit');
+}
+
 async function checkReadingMarks(page) {
   const name = 'annotations.md', source = 'alpha **beta** gamma\n\nمتن مهم\n\n```protobuf\nsyntax = "proto3";\n```';
   const open = () => page.locator('#fileInput').setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(source) });
@@ -130,7 +160,8 @@ async function checkReadingMarks(page) {
 
   await page.setViewportSize({ width: 1050, height: 760 });
   await open();
-  await page.locator('#preview p').first().waitFor();
+  await page.waitForFunction(filename => RVApp.state.name === filename, name);
+  await page.locator('#preview p').filter({ hasText: 'alpha beta gamma' }).waitFor();
   await page.evaluate(() => RVApp.setReadingFocus(true));
   await select(0, 0, 10);
   await choose('highlight');
@@ -810,9 +841,10 @@ async function checkPdfTabs(browser) {
     }
     await checkPdfTabs(browser);
     await checkDirectPreviewEditing(page);
+    await checkClipboardImages(page);
     await checkReadingMarks(page);
     await checkMarksSurviveEdits(page);
     assert.deepEqual(errors, []);
-    console.log('Chromium smoke test passed: offline open, Persian/CRLF, task editing, responsive layout, HTML export, structured and PDF previews, direct editing, reading marks.');
+    console.log('Chromium smoke test passed: offline open, Persian/CRLF, task editing, responsive layout, HTML export, structured and PDF previews, direct editing, clipboard images, reading marks.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

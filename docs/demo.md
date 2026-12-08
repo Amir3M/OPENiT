@@ -1,4 +1,4 @@
-# Openit
+# OPENiT
 
 A local, offline Markdown reader. This sample doubles as a rendering test:
 headings, tables, code, links, **bold**, *italic*, ~~strikethrough~~ and `inline code`.
@@ -62,7 +62,7 @@ pie title Reading progress
 
 ```mermaid
 mindmap
-  root((Openit))
+  root((OPENiT))
     Reading
       Tabs
       Search

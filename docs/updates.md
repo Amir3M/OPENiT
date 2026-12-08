@@ -20,7 +20,7 @@ Cancelling leaves the update available. Windows restarts via its installer; Linu
 Package installation may require the OS's normal authorization.
 
 Only stable versions newer than the installed version are offered. Pre-releases and downgrades
-are excluded. Starting with Openit 2.1.1, the endpoint is
+are excluded. Starting with OPENiT 2.1.1, the endpoint is
 [`latest.json` on Amir3M/OPENiT](https://github.com/Amir3M/OPENiT/releases/latest/download/latest.json). Native requests use the
 OS TLS implementation and certificate store; legacy ZIP updater support is omitted because our
 release assets are raw installers. Android does not link the desktop updater plugin.
@@ -67,8 +67,8 @@ The Android key is a development Preview identity; production/Play Store signing
 An old APK signed with a different, temporary CI debug key requires a one-time reinstall. Save
 user documents outside the app first; uninstalling can remove local drafts.
 
-The signed release job runs on the Openit repository's main branch when dispatched with
-`publish_signed_release`. It requires both signing identities. Openit can also publish manual
+The signed release job runs on the OPENiT repository's main branch when dispatched with
+`publish_signed_release`. It requires both signing identities. OPENiT can also publish manual
 Windows and Linux downloads with checksums.
 
 ## Publishing the next signed updater release
@@ -87,7 +87,7 @@ Windows and Linux downloads with checksums.
 
 `node scripts/updater-manifest.js dist` refuses to produce the manifest without every signed
 desktop asset. The manifest distinguishes NSIS, AppImage and deb targets so a Linux installation
-receives its own package format. Keep all signed platform assets together in the updater feed. A manual Openit release can publish the available installer and its checksum independently of the signed updater feed.
+receives its own package format. Keep all signed platform assets together in the updater feed. A manual OPENiT release can publish the available installer and its checksum independently of the signed updater feed.
 
 ## Android and browser download flow
 
@@ -99,7 +99,7 @@ Browser/portable copies use the portable download if published, or the release p
 The GitHub API metadata request omits credentials and never includes document content or paths.
 Only `api.github.com` is added to the WebView's connection policy; general network access remains
 restricted. Release notes are displayed as text, and external download links are constrained to
-the Openit repository's release URLs. Offline editing and rendering remain available when checks fail.
+the OPENiT repository's release URLs. Offline editing and rendering remain available when checks fail.
 
 ## Validation
 

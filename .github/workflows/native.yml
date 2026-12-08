@@ -330,7 +330,7 @@ jobs:
               kind = ('deb' if name.endswith('.deb') else
                       'appimage' if name.endswith('.AppImage') else
                       'windows' if name.endswith('setup.exe') else
-                      'android' if name.startswith('Openit-') and '-Android-' in name and name.endswith('-Debug-Preview.apk') else None)
+                      'android' if name.startswith('OPENiT-') and '-Android-' in name and name.endswith('-Debug-Preview.apk') else None)
               if kind is None:
                   continue
               checksum = asset.with_name(name + '.sha256')
@@ -338,7 +338,7 @@ jobs:
                   raise SystemExit(f'Missing checksum: {name}')
               # Use the public GitHub asset name in the updater URL and checksum.
               if kind in ('deb', 'appimage') and name.startswith('README Viewer_'):
-                  publish_name = 'Openit_' + name.removeprefix('README Viewer_')
+                  publish_name = 'OPENiT_' + name.removeprefix('README Viewer_')
               else:
                   publish_name = name.replace(' ', '.')
               if (dest / publish_name).exists():
@@ -369,4 +369,4 @@ jobs:
             echo "v$version already exists; leaving published assets unchanged."
             exit 0
           fi
-          gh release create "v$version" dist/* --verify-tag --latest --title "Openit v$version" --notes-file RELEASE-NOTES.md
+          gh release create "v$version" dist/* --verify-tag --latest --title "OPENiT v$version" --notes-file RELEASE-NOTES.md

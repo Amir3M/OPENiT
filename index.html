@@ -6,7 +6,7 @@
 <meta name="application-version" content="2.1.1">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="A local, offline Markdown and README viewer with live preview and interactive task lists.">
-<title>Openit</title>
+<title>OPENiT</title>
 <link rel="icon" type="image/svg+xml" href="docs/brand-concepts/openit-icon.svg">
 <link rel="stylesheet" href="vendor/github-markdown.css">
 <link rel="stylesheet" href="vendor/hljs-github.min.css" id="hljsLight">
@@ -115,13 +115,13 @@
           <button class="menu-command" type="button" data-command="btnHelp"><span data-i18n="action.help">Help and shortcuts</span></button>
           <button class="menu-command" type="button" id="btnCheckUpdates"><span data-i18n="updates.title">Check for updates…</span></button>
           <hr>
-          <button class="menu-command" type="button" id="btnAbout"><span data-i18n="about.title">About Openit</span></button>
+          <button class="menu-command" type="button" id="btnAbout"><span data-i18n="about.title">About OPENiT</span></button>
         </div>
       </div>
     </nav>
     <button type="button" class="btn btn-icon tab-layout-toggle" id="btnTabLayout" data-i18n-aria="tabs.vertical" data-i18n-title="tabs.switchVertical" aria-label="Vertical tabs" aria-pressed="false"><i data-icon="tabsVertical" data-size="16"></i></button>
     <div class="brand" hidden="">
-      <span class="brand-text"><span class="brand-name" id="fileName" title="">Openit</span><span class="brand-sub" id="fileState" data-state="empty"></span></span>
+      <span class="brand-text"><span class="brand-name" id="fileName" title="">OPENiT</span><span class="brand-sub" id="fileState" data-state="empty"></span></span>
     </div>
     <div class="titlebar-tabs" id="titlebarTabs" hidden>
       <button type="button" class="btn btn-icon tab-overflow" id="btnAllTabs" aria-controls="allTabsPanel" aria-expanded="false" data-i18n-aria="tabs.all" data-i18n-title="tabs.all" aria-label="All tabs" hidden><i data-icon="chevronDown" data-size="16"></i></button>
@@ -448,7 +448,7 @@
       <button type="button" class="btn btn-icon" id="btnServiceClose" data-i18n-aria="action.close" aria-label="Close">×</button>
     </div>
     <div class="service-body" id="aboutPanel" hidden>
-      <img class="about-logo" src="docs/brand-concepts/openit-logo.svg" width="780" height="276" alt="Openit">
+      <img class="about-logo" src="docs/brand-concepts/openit-logo.svg" width="780" height="276" alt="OPENiT">
       <p><span data-i18n="about.versionLabel">Version</span> <bdi id="aboutVersion"></bdi> · MIT</p>
       <p data-i18n="about.description">Offline Markdown reading and editing, with full Mermaid diagrams.</p>
       <p class="about-developer"><span data-i18n="about.developer">Developer</span><br><a id="developerLink" href="https://github.com/k1nosraty" target="_blank" rel="noopener noreferrer" dir="ltr">github.com/k1nosraty</a></p>
@@ -497,7 +497,7 @@
   <div class="appearance-body">
     <div class="appearance-field"><label for="appearanceTheme" data-i18n="theme.label">Theme</label><select id="appearanceTheme"><option value="auto" data-i18n="theme.system">System</option><option value="light" data-i18n="theme.light">Light</option><option value="dark" data-i18n="theme.dark">Dark</option></select></div>
     <fieldset class="appearance-section"><legend data-i18n="appearance.accent">Accent color</legend><div class="accent-presets" id="accentPresets"></div><div class="accent-custom"><label for="accentPicker" class="sr-only" data-i18n="appearance.custom">Custom color</label><input type="color" id="accentPicker" value="#20834a"><label for="accentHex" class="sr-only" data-i18n="appearance.hex">Hex color</label><input type="text" id="accentHex" dir="ltr" spellcheck="false" maxlength="7" value="#20834A" aria-describedby="accentError accentHint"></div><p class="appearance-error" id="accentError" aria-live="polite" hidden data-i18n="appearance.invalid">Use a hex color such as #20834A.</p><p id="accentHint" data-i18n="appearance.contrast">Your color is adapted for readable controls in each theme.</p><label class="appearance-check"><input type="checkbox" id="appearanceStandardLinks"><span data-i18n="appearance.links">Keep standard blue document links</span></label></fieldset>
-    <fieldset class="appearance-section"><legend data-i18n="appearance.interface">Interface</legend><div class="appearance-field"><label for="appearanceSurface" data-i18n="appearance.surface">Surfaces</label><select id="appearanceSurface"><option value="openit" data-i18n="appearance.openit">Openit</option><option value="neutral" data-i18n="appearance.neutral">Neutral</option><option value="warm" data-i18n="appearance.warm">Warm</option><option value="cool" data-i18n="appearance.cool">Cool</option></select></div><div class="appearance-field"><label for="appearanceDensity" data-i18n="appearance.density">Density</label><select id="appearanceDensity"><option value="comfortable" data-i18n="appearance.comfortable">Comfortable</option><option value="compact" data-i18n="appearance.compact">Compact</option></select></div>
+    <fieldset class="appearance-section"><legend data-i18n="appearance.interface">Interface</legend><div class="appearance-field"><label for="appearanceSurface" data-i18n="appearance.surface">Surfaces</label><select id="appearanceSurface"><option value="openit" data-i18n="appearance.openit">OPENiT</option><option value="neutral" data-i18n="appearance.neutral">Neutral</option><option value="warm" data-i18n="appearance.warm">Warm</option><option value="cool" data-i18n="appearance.cool">Cool</option></select></div><div class="appearance-field"><label for="appearanceDensity" data-i18n="appearance.density">Density</label><select id="appearanceDensity"><option value="comfortable" data-i18n="appearance.comfortable">Comfortable</option><option value="compact" data-i18n="appearance.compact">Compact</option></select></div>
       <div class="appearance-field titlebar-opacity">
         <label for="appearanceOpacity" data-i18n="appearance.opacity">Title bar opacity</label>
         <div class="appearance-font"><input type="range" id="appearanceOpacity" min="0" max="100" value="70" dir="ltr"><output id="appearanceOpacityValue" for="appearanceOpacity">70%</output></div>
@@ -510,7 +510,7 @@
       <div class="appearance-field"><label id="fontUiLabel" for="fontUiChoice" data-i18n="fonts.ui">Interface</label><div class="font-choice"><select id="fontUiChoice" aria-describedby="fontHint fontError"><option value="" data-i18n="fonts.default">System default</option><option value="Arial">Arial</option><option value="Segoe UI">Segoe UI</option><option value="Calibri">Calibri</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Noto Sans">Noto Sans</option><option value="Noto Serif">Noto Serif</option><option value="Vazirmatn">Vazirmatn</option><option value="__custom__" data-i18n="fonts.custom">Other installed font…</option></select><input id="fontUi" type="text" maxlength="80" spellcheck="false" autocomplete="off" dir="ltr" data-i18n-placeholder="fonts.localName" placeholder="Installed family name" aria-labelledby="fontUiLabel" aria-describedby="fontHint fontError" hidden></div></div>
       <p id="fontHint" data-i18n="fonts.hint">Vazirmatn is included (SIL OFL). Type to find an installed font, or clear the field for the default.</p>
       <p id="fontStatus" aria-live="polite"></p><p class="appearance-error" id="fontError" hidden data-i18n="fonts.invalid">Enter a font family name without quotes or file paths.</p>
-      <div class="font-sample"><p lang="en">The quick brown fox — Openit 123</p><p lang="fa" dir="rtl">خواندن راحت متن فارسی؛ سلام دنیا ۱۲۳</p></div>
+      <div class="font-sample"><p lang="en">The quick brown fox — OPENiT 123</p><p lang="fa" dir="rtl">خواندن راحت متن فارسی؛ سلام دنیا ۱۲۳</p></div>
     </fieldset>
     <button type="button" class="btn appearance-reset" id="appearanceReset" data-i18n="appearance.reset">Restore appearance defaults</button>
     <p id="appearanceStorageError" class="appearance-error" role="alert" hidden data-i18n="appearance.storageError">Settings could not be saved. You can retry or cancel.</p>
@@ -545,6 +545,7 @@
 <script src="src/encoding.js"></script>
 <script src="src/tasks.js"></script>
 <script src="src/markdown.js"></script>
+<script src="src/clipboard.js"></script>
 <script src="src/structured.js"></script>
 <script src="src/code-languages.js"></script>
 <script src="src/code.js"></script>

@@ -59,10 +59,14 @@ jobs:
           test "$(dpkg-deb -f "$package" Architecture)" = amd64
           test "$(stat -c %s "$package")" -le "$(node -p "require('./packaging/size-budgets.json').deb")"
           dpkg-deb -x "$package" "$RUNNER_TEMP/openit-verify-deb"
-          test -x "$RUNNER_TEMP/openit-verify-deb/usr/bin/readme-viewer"
-          file -b "$RUNNER_TEMP/openit-verify-deb/usr/bin/readme-viewer" | grep -q 'ELF 64-bit LSB.*x86-64'
+          app="$RUNNER_TEMP/openit-verify-deb/usr/bin/readme-viewer"
+          test -x "$app"
+          file -b "$app" | grep -q 'ELF 64-bit LSB.*x86-64'
+          grep -aFq 'https://github.com/Amir3M/OPENiT/releases/latest/download/latest.json' "$app"
+          ! grep -aFq 'https://github.com/k1nosraty/readme-viewer/releases/latest/download/latest.json' "$app"
+          grep -Fxq 'Name=OPENiT' "$RUNNER_TEMP"/openit-verify-deb/usr/share/applications/*.desktop
           mkdir -p "$RUNNER_TEMP/openit-linux/deb"
-          name="Openit_${version}_amd64.deb"
+          name="OPENiT_${version}_amd64.deb"
           cp "$package" "$RUNNER_TEMP/openit-linux/deb/$name"
           (cd "$RUNNER_TEMP/openit-linux/deb"; sha256sum "$name" > "$name.sha256")
       - uses: actions/upload-artifact@v4
@@ -93,7 +97,7 @@ jobs:
           test "$(stat -c %s "$package")" -le "$(node -p "require('./packaging/size-budgets.json').appimage")"
           version=$(node -p "require('./package.json').version")
           mkdir -p "$RUNNER_TEMP/openit-linux/appimage"
-          name="Openit_${version}_amd64.AppImage"
+          name="OPENiT_${version}_amd64.AppImage"
           cp "$package" "$RUNNER_TEMP/openit-linux/appimage/$name"
           (cd "$RUNNER_TEMP/openit-linux/appimage"; sha256sum "$name" > "$name.sha256")
       - uses: actions/upload-artifact@v4

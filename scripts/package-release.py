@@ -18,7 +18,7 @@ for ref in re.findall(r'(?:src|href)="([^"#]+)"', (root / 'index.html').read_tex
         raise SystemExit('Missing runtime asset: ' + ref)
 output = root / 'dist'
 output.mkdir(exist_ok=True)
-archive = output / f'Openit-{version}-Portable.zip'
+archive = output / f'OPENiT-{version}-Portable.zip'
 with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as bundle:
     for file in files:
         target = 'README-Viewer/' + file.relative_to(root).as_posix()

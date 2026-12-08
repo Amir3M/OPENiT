@@ -37,4 +37,4 @@ const wrapper = fs.readFileSync(wrapperFile, 'utf8')
   .replace(/^(?:networkTimeout|retries|retryBackOffMs)[\t ]*=.*\r?\n?/gm, '')
   .trimEnd();
 fs.writeFileSync(wrapperFile, wrapper + '\nnetworkTimeout=30000\nretries=3\nretryBackOffMs=5000\n');
-console.log('Configured the Openit launcher, Android SDK 36 and Gradle download retries.');
+console.log('Configured the OPENiT launcher, Android SDK 36 and Gradle download retries.');

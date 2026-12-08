@@ -1,27 +1,28 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 New-Item native-test-results -ItemType Directory -Force | Out-Null
-$installer = (Get-ChildItem src-tauri/target/release/bundle/nsis/Openit_*setup.exe | Select-Object -First 1).FullName
-if (!$installer) { throw 'Native NSIS installer missing' }
-$installDir = Join-Path $env:RUNNER_TEMP 'Openit-Native-Smoke'
+$version = (Get-Content 'package.json' -Raw | ConvertFrom-Json).version
+$installer = (Get-Item -LiteralPath "src-tauri/target/release/bundle/nsis/OPENiT_${version}_x64-setup.exe").FullName
+$installDir = Join-Path $env:RUNNER_TEMP 'OPENiT-Native-Smoke'
 $progId = 'io.github.readmeviewer.viewer.Document'
 $extensions = @('.md', '.json', '.ini', '.conf', '.py', '.dart', '.ts', '.go', '.rs', '.html', '.svg')
 $originalDefaults = @{}
 foreach ($extension in $extensions) {
     $originalDefaults[$extension] = [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\Software\Classes\$extension", '', $null)
 }
-$install = Start-Process $installer -ArgumentList '/S', "/D=$installDir" -Wait -PassThru
+$install = Start-Process $installer -ArgumentList '/S', "/D=$installDir" -WindowStyle Hidden -Wait -PassThru
 if ($install.ExitCode -ne 0) { throw 'Native installation failed' }
 try {
     $app = Get-ChildItem $installDir -Filter '*.exe' | Where-Object Name -NotMatch 'uninstall' | Select-Object -First 1
     if (!$app) { throw 'Installed native executable missing' }
-    if ((Get-Item -LiteralPath $installer).VersionInfo.ProductName -cne 'Openit') { throw 'Installer name is not Openit' }
+    if ((Get-Item -LiteralPath $installer).VersionInfo.ProductName -cne 'OPENiT') { throw 'Installer name is not OPENiT' }
+    if ($app.VersionInfo.ProductName -cne 'OPENiT') { throw 'Executable product name is not OPENiT' }
     $legacyInstallerKey = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\README Viewer'
-    if ([Microsoft.Win32.Registry]::GetValue($legacyInstallerKey, 'DisplayName', $null) -cne 'Openit') {
-        throw 'Openit did not preserve the NSIS upgrade registry key'
+    if ([Microsoft.Win32.Registry]::GetValue($legacyInstallerKey, 'DisplayName', $null) -cne 'OPENiT') {
+        throw 'OPENiT did not preserve the NSIS upgrade registry key'
     }
     $appName = [Microsoft.Win32.Registry]::GetValue("HKEY_CURRENT_USER\Software\Classes\$progId", '', $null)
-    if ($appName -cne 'Openit') { throw 'Incorrect Open with display name' }
+    if ($appName -cne 'OPENiT') { throw 'Incorrect Open with display name' }
     foreach ($extension in $extensions) {
         $key = "HKEY_CURRENT_USER\Software\Classes\$extension"
         $candidate = [Microsoft.Win32.Registry]::GetValue("$key\OpenWithProgids", $progId, $null)
@@ -47,7 +48,7 @@ try {
             if ($process.MainWindowHandle -ne 0) { break }
         }
         if ($process.MainWindowHandle -eq 0) { throw 'Native window never appeared' }
-        if ($process.MainWindowTitle -cnotmatch '(^| — )Openit$') { throw "Incorrect window title: $($process.MainWindowTitle)" }
+        if ($process.MainWindowTitle -cnotmatch '(^| — )OPENiT$') { throw "Incorrect window title: $($process.MainWindowTitle)" }
         Add-Type -AssemblyName System.Drawing
         Add-Type -AssemblyName System.Windows.Forms
         $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -61,7 +62,7 @@ try {
 } finally {
     $uninstaller = (Get-ChildItem $installDir -Filter '*uninstall*.exe' | Select-Object -First 1).FullName
     if (!$uninstaller) { throw 'Native uninstaller missing' }
-    $uninstall = Start-Process $uninstaller -ArgumentList '/S' -Wait -PassThru
+    $uninstall = Start-Process $uninstaller -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
     if ($uninstall.ExitCode -ne 0) { throw 'Native uninstallation failed' }
 }
 for ($i=0; $i -lt 20 -and (Test-Path $app.FullName); $i++) { Start-Sleep -Seconds 1 }

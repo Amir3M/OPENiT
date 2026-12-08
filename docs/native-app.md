@@ -1,6 +1,6 @@
-# Openit native application
+# OPENiT native application
 
-Openit uses Tauri 2 for Windows, Linux and Android. The HTML application also
+OPENiT uses Tauri 2 for Windows, Linux and Android. The HTML application also
 runs directly in a browser. Native builds bundle their frontend locally and do not launch a
 browser for document editing. External links may open your browser; remote images need network
 access.
@@ -11,7 +11,7 @@ Open a Markdown, source or configuration file with **Open**, make changes, then 
 location. On desktop, Save writes back to the opened file. On Android, the file returned by
 Open has read-only access: your first Save asks for a destination and writes a copy, leaving the
 source file unchanged. Later saves update that chosen copy. The Windows installer registers
-Openit as an **Open with** option for Markdown, configuration and common source extensions.
+OPENiT as an **Open with** option for Markdown, configuration and common source extensions.
 The Linux launcher advertises supported MIME types and passes the selected file to the app.
 Integrate the AppImage with your desktop to expose its launcher in the file manager.
 Drop a document onto the desktop window to open it. Save changes before replacing a document
@@ -129,7 +129,7 @@ The Windows NSIS package uses the project’s Tauri installer template to keep t
 used by earlier installers. When upgrading Tauri, compare the pinned template against its
 upstream counterpart and retain the legacy key definitions. The Linux platform config retains
 the product key that Tauri uses for the Debian package and desktop entry paths. The desktop
-template sets the visible launcher name to Openit.
+template sets the visible launcher name to OPENiT.
 
 For the Android debug Preview:
 
@@ -140,7 +140,7 @@ CARGO_PROFILE_DEV_OPT_LEVEL=s CARGO_PROFILE_DEV_CODEGEN_UNITS=1 npm run android:
 ```
 
 `android:configure` sets the generated project's compile and target SDK to stable Android SDK 36
-and refreshes its Openit launcher name and icon. Run it after initialization. These
+and refreshes its OPENiT launcher name and icon. Run it after initialization. These
 commands build the debug Preview APK; they are not a production Play Store release setup.
 
 Generated Android outputs are under `src-tauri/gen/android/app/build/outputs/`. The old Java

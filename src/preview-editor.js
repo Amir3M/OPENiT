@@ -342,7 +342,7 @@
       text = text.replace(/\r\n?/g, '\n');
       if (range.map.kind === 'table') text = text.replace(/\n/g, ' ').replace(/\|/g, '\\|');
       var offset = range.start + text.length;
-      api.replace(range.start, range.end, text, offset, inputType);
+      return api.replace(range.start, range.end, text, offset, inputType);
     }
 
     root.addEventListener('keydown', function (event) {
@@ -404,8 +404,15 @@
     root.addEventListener('paste', function (event) {
       var host = target(event);
       if (!host || !event.clipboardData) return;
+      var range = sourceRange(host);
+      if (range && range.map.kind !== 'code' && api.pasteImages && api.pasteImages(event, function () {
+        var current = models.has(host) && sourceRange(host);
+        return current && range.start === current.start && range.end === current.end;
+      }, function (text) {
+        return insert(host, range, text, 'insertFromPaste');
+      })) return;
       event.preventDefault();
-      insert(host, sourceRange(host), event.clipboardData.getData('text/plain'), 'insertFromPaste');
+      insert(host, range, event.clipboardData.getData('text/plain'), 'insertFromPaste');
     });
 
     root.addEventListener('compositionstart', function (event) {

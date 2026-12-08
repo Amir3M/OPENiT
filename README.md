@@ -1,6 +1,6 @@
-<img src="docs/brand-concepts/openit-logo.svg" alt="Openit" width="260">
+<img src="docs/brand-concepts/openit-logo.svg" alt="OPENiT" width="260">
 
-# Openit
+# OPENiT
 
 **An offline workspace for Markdown, source code, and configuration files.**
 
@@ -10,20 +10,20 @@ Microsoft Word (.docx) and Excel (.xlsx) support is coming soon.
 
 **[Download the latest release][release]** · [What’s new in 2.1.1][notes] · [Try without installing](#try-without-installing)
 
-![Openit with the Markdown editor, document preview and toolbar in the light theme](docs/screenshots/openit-light.png)
+![OPENiT with the Markdown editor, document preview and toolbar in the light theme](docs/screenshots/openit-light.png)
 
-[View the same workspace in Openit’s dark theme](docs/screenshots/openit-dark.png).
+[View the same workspace in OPENiT’s dark theme](docs/screenshots/openit-dark.png).
 
 ## Download
 
-The [Openit 2.1.1 release][notes] includes Windows and Linux x64 downloads with SHA-256 checksums.
+The [OPENiT 2.1.1 release][notes] includes Windows and Linux x64 downloads with SHA-256 checksums.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
 | Windows | [x64 installer][windows] | Windows 10 or 11 with WebView2 |
 | Linux | [x64 .deb][linux-deb] · [x64 AppImage][linux-appimage] | Compatible WebKitGTK 4.1 runtime |
 
-Download and run the Windows installer to install or upgrade Openit. On Linux, install the `.deb` with your package manager or make the AppImage executable and run it. For platform details and builds from source, see the [native app guide](docs/native-app.md).
+Download and run the Windows installer to install or upgrade OPENiT. On Linux, install the `.deb` with your package manager or make the AppImage executable and run it. For platform details and builds from source, see the [native app guide](docs/native-app.md).
 
 Starting with 2.1.1, **Help → Check for updates** checks this GitHub repository.
 
@@ -47,15 +47,17 @@ Open SVG files as images, zoom in for details, or browse reusable SVG symbols in
 
 Jump between headings in Contents, tick a task in the rendered page, and view Mermaid diagrams offline. Export the document as standalone HTML or save a diagram as SVG. The demo includes flowcharts, sequence diagrams, and math labels. [View the sample document](docs/demo.md)
 
-Keep related files in tabs, compare two documents side by side, or use **Focus** to give one document the full window. On desktop, the last workspace reopens by default with saved files and local drafts. Manage recovery for Default in **File → File settings**. **View → Appearance** offers Openit’s light and dark themes, a system option, custom colors and fonts, and adjustable title-bar opacity on supported desktops.
+Keep related files in tabs, compare two documents side by side, or use **Focus** to give one document the full window. On desktop, the last workspace reopens by default with saved files and local drafts. Manage recovery for Default in **File → File settings**. **View → Appearance** offers OPENiT’s light and dark themes, a system option, custom colors and fonts, and adjustable title-bar opacity on supported desktops.
 
 The interface is available in English and Persian. Mixed-direction Markdown renders each block according to its text, so Persian and English can appear in the same document.
 
 ## Get started
 
-1. Use **Open** or drag in a file. On Windows and Linux, you can also choose **Openit** from the system’s **Open with** menu for supported file types.
+1. Use **Open** or drag in a file. On Windows and Linux, you can also choose **OPENiT** from the system’s **Open with** menu for supported file types.
 2. Choose **Source**, **Split**, or **Preview**. To make changes from the rendered view, turn on **Edit in preview**.
 3. Press `Ctrl+S` to save. A new tab suggests a filename that matches its format, such as `Untitled.cpp`. On Android, the first save of an opened file creates a copy.
+
+Paste copied text and images into Markdown from **Source** or **Edit in preview**. Image data included in the clipboard is embedded in the document. For a source that copies only text, use its **Copy image** command to paste the image separately.
 
 | Shortcut | Action |
 | --- | --- |
@@ -81,8 +83,8 @@ Run the JavaScript tests with `npm ci && npm test`. For browser and platform che
 
 [release]: https://github.com/Amir3M/OPENiT/releases/latest
 [notes]: https://github.com/Amir3M/OPENiT/releases/tag/v2.1.1
-[windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_x64-setup.exe
-[linux-deb]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_amd64.deb
-[linux-appimage]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/Openit_2.1.1_amd64.AppImage
+[windows]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/OPENiT_2.1.1_x64-setup.exe
+[linux-deb]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/OPENiT_2.1.1_amd64.deb
+[linux-appimage]: https://github.com/Amir3M/OPENiT/releases/download/v2.1.1/OPENiT_2.1.1_amd64.AppImage
 [source]: https://github.com/Amir3M/OPENiT/archive/refs/tags/v2.1.1.zip
 [issues]: https://github.com/Amir3M/OPENiT/issues

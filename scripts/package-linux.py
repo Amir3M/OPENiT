@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as temporary:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
     (app / 'Launch-README-Viewer.sh').chmod(0o755)
-    archive = output / f'Openit-{version}-Linux-Portable.tar.gz'
+    archive = output / f'OPENiT-{version}-Linux-Portable.tar.gz'
     with tarfile.open(archive, 'w:gz') as bundle:
         bundle.add(app, arcname='README-Viewer')
     control = stage / 'DEBIAN'
@@ -49,7 +49,7 @@ Description: Offline Markdown viewer with editable task lists
     desktop_dir.mkdir(parents=True)
     (desktop_dir / 'readme-viewer.desktop').write_text('''[Desktop Entry]
 Type=Application
-Name=Openit
+Name=OPENiT
 Comment=Offline Markdown viewer
 Exec=readme-viewer
 Icon=readme-viewer
@@ -59,7 +59,7 @@ Categories=Office;Utility;
     icons = stage / 'usr/share/icons/hicolor/scalable/apps'
     icons.mkdir(parents=True)
     shutil.copy2(root / 'docs/brand-concepts/openit-icon.svg', icons / 'readme-viewer.svg')
-    deb = output / f'Openit-{version}-Linux-all.deb'
+    deb = output / f'OPENiT-{version}-Linux-all.deb'
     subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(stage), str(deb)], check=True)
 for file in [archive, deb]:
     digest = hashlib.sha256(file.read_bytes()).hexdigest()
