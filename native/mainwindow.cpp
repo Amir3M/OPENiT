@@ -43,6 +43,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QShortcut>
 #include <QStackedWidget>
@@ -56,6 +57,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTextBrowser>
+#include <QTextBoundaryFinder>
 #include <QTimer>
 #include <QToolButton>
 #include <QSignalBlocker>
@@ -182,25 +184,48 @@ QString textFileType(const QFileInfo &file)
     return suffix.isEmpty() ? QStringLiteral("txt") : suffix;
 }
 
-QJsonObject snapshotDocument(QWidget *page, bool cleanExit = false)
+QString draftTitle(const QTextDocument *document)
+{
+    static const QRegularExpression nonWhitespace(QStringLiteral("\\S"),
+        QRegularExpression::UseUnicodePropertiesOption);
+    auto cursor = document->find(nonWhitespace);
+    if (cursor.isNull())
+        return {};
+    cursor.setPosition(cursor.selectionStart());
+    cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor, 20);
+    return cursor.selectedText().simplified();
+}
+
+QJsonObject snapshotDocument(QWidget *page)
 {
     const auto *pane = dynamic_cast<const MarkdownPane *>(page);
     const QString alias = page->property("tabAlias").toString();
     if (!pane) {
         const QString path = page->property("documentPath").toString();
-        return path.isEmpty() ? QJsonObject() : QJsonObject{ { "path", path }, { "modified", false },
-                                                           { "alias", alias } };
+        if (path.isEmpty())
+            return {};
+        QJsonObject row{{"path", path}, {"modified", false}, {"alias", alias}};
+        if (const auto *office = dynamic_cast<const OfficeViewer *>(page)) {
+            const auto draft = office->recoveryDraft();
+            if (!draft.isEmpty()) {
+                row["modified"] = true;
+                row["officeDraft"] = draft;
+            }
+        }
+        return row;
     }
-    const bool modified = !cleanExit && pane->editor->document()->isModified();
+    const bool modified = pane->editor->document()->isModified();
     const QString path = pane->file.path();
-    if (!modified && path.isEmpty())
-        return {};
+    const QString name = path.isEmpty() ? draftTitle(pane->editor->document()) : QFileInfo(path).fileName();
     QJsonObject row { { "path", path }, { "modified", modified }, { "alias", alias },
-                      { "format", pane->previewFormat() }, { "name", QFileInfo(path).fileName() } };
-    if (modified) {
+                      { "format", pane->previewFormat() }, { "name", name } };
+    if (modified || path.isEmpty())
         row["source"] = pane->source();
+    if (modified)
         row["revision"] = QString::fromLatin1(pane->file.revision().toHex());
-    }
+    const QString recovered = pane->property("recoveredName").toString();
+    if (!recovered.isEmpty())
+        row["recoveredName"] = recovered;
     const QString transferId = page->property("transferId").toString();
     if (!transferId.isEmpty())
         row["transferId"] = transferId;
@@ -536,10 +561,7 @@ void MainWindow::buildActions()
     workspaceSelector->moveActiveTab = [this](const QString &target) { return moveActiveTab(target); };
     workspaceSelector->browseAllTabs = [this] { browseAllTabs(); };
     workspaceSelector->prepareSwitch = [this](const QString &) {
-        for (int i = 0; i < tabs->count(); ++i)
-            if (auto *office = dynamic_cast<OfficeViewer *>(tabs->widget(i)); office && !office->confirmClose())
-                return false;
-        return saveAssistantHistory() && (tabs->count() == 0 || writeRecovery());
+        return saveAssistantHistory() && writeRecovery();
     };
     workspaceSelector->switched = [this] {
         syncAssistantHistoryScope();
@@ -916,7 +938,10 @@ QString MainWindow::displayName(const MarkdownPane *pane) const
     const QString recovered = pane->property("recoveredName").toString();
     if (!recovered.isEmpty())
         return recovered;
-    return pane->file.path().isEmpty() ? tr("Untitled") : QFileInfo(pane->file.path()).fileName();
+    if (!pane->file.path().isEmpty())
+        return QFileInfo(pane->file.path()).fileName();
+    const auto title = draftTitle(pane->editor->document());
+    return title.isEmpty() ? tr("New document") : title;
 }
 
 void MainWindow::openDialog()
@@ -955,21 +980,8 @@ bool MainWindow::openDocument(const QString &selected)
     }
     const QString suffix = QFileInfo(path).suffix().toLower();
     if (suffix == "pdf" || isOfficeDocumentSuffix(suffix)) {
-        QString error;
-        QWidget *document = suffix == "pdf"
-            ? static_cast<QWidget *>(new PdfViewer(path, &error, tabs))
-            : static_cast<QWidget *>(new OfficeViewer(path, &error, tabs));
-        if (!error.isEmpty()) {
-            delete document;
-            deferMessage(error);
+        if (!openFileViewer(path))
             return false;
-        }
-        document->setProperty("documentPath", path);
-        const int index = tabs->addTab(document, QFileInfo(path).fileName());
-        tabs->setTabToolTip(index, QDir::toNativeSeparators(path));
-        tabs->setCurrentIndex(index);
-        refreshState();
-        queueRecovery();
         recordRecent(path);
         return true;
     }
@@ -983,6 +995,27 @@ bool MainWindow::openDocument(const QString &selected)
     pane->setFileType(textFileType(QFileInfo(path)));
     insertPane(pane, pane->file.source(), false);
     recordRecent(path);
+    return true;
+}
+
+bool MainWindow::openFileViewer(const QString &path, const QString &alias, const QJsonObject &draft)
+{
+    QString error;
+    QWidget *document = QFileInfo(path).suffix().compare("pdf", Qt::CaseInsensitive) == 0
+        ? static_cast<QWidget *>(new PdfViewer(path, &error, tabs))
+        : static_cast<QWidget *>(new OfficeViewer(path, &error, tabs, draft));
+    if (!error.isEmpty()) {
+        delete document;
+        deferMessage(error);
+        return false;
+    }
+    document->setProperty("documentPath", path);
+    document->setProperty("tabAlias", alias);
+    const int index = tabs->addTab(document, alias.isEmpty() ? QFileInfo(path).fileName() : alias);
+    tabs->setTabToolTip(index, QDir::toNativeSeparators(path));
+    tabs->setCurrentIndex(index);
+    refreshState();
+    queueRecovery();
     return true;
 }
 
@@ -1184,23 +1217,22 @@ bool MainWindow::closeAllDocuments()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    for (int i = 0; i < tabs->count(); ++i) {
-        if (!confirmClose(tabs->widget(i))) {
-            event->ignore();
-            return;
-        }
-    }
-    if (auto *pane = activeMarkdown(); pane && viewMode == 2)
-        settings.setValue("view/split", pane->splitPosition());
     if (!saveAssistantHistory() && QMessageBox::warning(this, tr("Chat history"),
             tr("Your latest chat could not be saved. Close Openit anyway?"),
             QMessageBox::Close | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Close) {
         event->ignore();
         return;
     }
+    if (!writeRecovery() && QMessageBox::warning(this, tr("Workspace recovery"),
+            tr("OPENiT could not save the current tabs and drafts. Close anyway?"),
+            QMessageBox::Close | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Close) {
+        event->ignore();
+        return;
+    }
+    if (auto *pane = activeMarkdown(); pane && viewMode == 2)
+        settings.setValue("view/split", pane->splitPosition());
     settings.setValue("window/geometry", saveGeometry());
     settings.sync();
-    writeRecovery(true);
     event->accept();
 }
 
@@ -1710,8 +1742,6 @@ bool MainWindow::moveActiveTab(const QString &destination)
     auto *page = tabs->currentWidget();
     if (!page)
         return false;
-    if (auto *office = dynamic_cast<OfficeViewer *>(page); office && !office->confirmClose())
-        return false;
     auto entry = snapshotDocument(page);
     if (entry.isEmpty())
         return false;
@@ -1754,7 +1784,22 @@ void MainWindow::browseAllTabs()
             const QString path = entry.value("path").toString();
             QString label = entry.value("alias").toString();
             if (label.isEmpty())
-                label = path.isEmpty() ? tr("Untitled") : QFileInfo(path).fileName();
+                label = path.isEmpty() ? entry.value("recoveredName").toString(entry.value("name").toString())
+                                       : QFileInfo(path).fileName();
+            if (label.isEmpty() && path.isEmpty()) {
+                const QString source = entry.value("source").toString().trimmed();
+                QTextBoundaryFinder boundaries(QTextBoundaryFinder::Grapheme, source);
+                qsizetype end = 0;
+                for (int count = 0; count < 20; ++count) {
+                    const auto next = boundaries.toNextBoundary();
+                    if (next < 0)
+                        break;
+                    end = next;
+                }
+                label = source.first(end).simplified();
+            }
+            if (label.isEmpty())
+                label = tr("New document");
             QString name = tr("%1 — %2").arg(session.name, label);
             if (names.contains(name))
                 name += QStringLiteral(" (%1)").arg(i + 1);
@@ -1956,7 +2001,7 @@ void MainWindow::queueRecovery()
         draftTimer->start();
 }
 
-bool MainWindow::writeRecovery(bool cleanExit)
+bool MainWindow::writeRecovery()
 {
     if (restoring || !recoveryWritable)
         return false;
@@ -1964,7 +2009,7 @@ bool MainWindow::writeRecovery(bool cleanExit)
     QJsonArray documents;
     int active = -1;
     for (int i = 0; i < tabs->count(); ++i) {
-        const auto entry = snapshotDocument(tabs->widget(i), cleanExit);
+        const auto entry = snapshotDocument(tabs->widget(i));
         if (!entry.isEmpty()) {
             if (i == tabs->currentIndex())
                 active = static_cast<int>(documents.size());
@@ -2002,15 +2047,32 @@ void MainWindow::restoreSession()
     }
     restoring = true;
     int recovered = 0;
+    int activeTab = -1;
+    const int activeDocument = state.value("active").toInt(-1);
     const auto documents = state.value("documents").toArray();
-    for (const auto &entry : documents) {
-        const auto draft = entry.toObject();
+    for (qsizetype index = 0; index < documents.size(); ++index) {
+        const auto rememberActiveTab = qScopeGuard([&, previousCount = tabs->count()] {
+            if (index == activeDocument && tabs->count() > previousCount)
+                activeTab = tabs->currentIndex();
+        });
+        const auto draft = documents.at(index).toObject();
         const auto path = draft.value("path").toString();
         const bool modified = draft.value("modified").toBool();
         const QString alias = draft.value("alias").toString();
         const QString format = draft.value("format").toString();
-        if (!modified) {
-            if (!path.isEmpty() && openDocument(path)) {
+        const auto officeDraft = draft.value("officeDraft").toObject();
+        if (draft.contains("officeDraft")) {
+            if (!officeDraft.isEmpty() && isOfficeDocumentSuffix(QFileInfo(path).suffix().toLower())
+                && openFileViewer(path, alias, officeDraft)) {
+                ++recovered;
+            } else {
+                recoveryWritable = false;
+                deferMessage(tr("The Office draft could not be recovered."));
+            }
+            continue;
+        }
+        if (!modified && !path.isEmpty()) {
+            if (openDocument(path)) {
                 if (!alias.isEmpty()) {
                     tabs->currentWidget()->setProperty("tabAlias", alias);
                     tabs->setTabText(tabs->currentIndex(), alias);
@@ -2023,19 +2085,22 @@ void MainWindow::restoreSession()
         auto *pane = new MarkdownPane(tabs);
         pane->setProperty("tabAlias", alias);
         pane->setProperty("transferId", draft.value("transferId").toString());
+        pane->setProperty("recoveredName", draft.value("recoveredName").toString());
         QString loadError;
         const QByteArray revision = QByteArray::fromHex(draft.value("revision").toString().toLatin1());
         if (!path.isEmpty() && (!pane->file.load(path, &loadError) || pane->file.revision() != revision)) {
             pane->file = MarkdownDocument();
             pane->setProperty("recoveredName", tr("Recovered %1").arg(draft.value("name").toString()));
         }
-        pane->setFileType(textFileType(QFileInfo(path)));
+        if (!path.isEmpty())
+            pane->setFileType(textFileType(QFileInfo(path)));
         pane->setPreviewFormat(format);
-        insertPane(pane, draft.value("source").toString(), true);
-        ++recovered;
+        insertPane(pane, draft.value("source").toString(), modified);
+        if (modified)
+            ++recovered;
     }
     if (tabs->count())
-        tabs->setCurrentIndex(qBound(0, state.value("active").toInt(), tabs->count() - 1));
+        tabs->setCurrentIndex(activeTab >= 0 ? activeTab : qBound(0, activeDocument, tabs->count() - 1));
     restoring = false;
     synchronizeTabs();
     if (recovered)

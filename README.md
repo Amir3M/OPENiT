@@ -4,21 +4,21 @@
 
 Read and edit documents locally on Windows and Linux, with an optional AI sidebar for asking questions, drafting Markdown, and working with sheets. Native development starts at **3.0.0** on the `native` branch. OPENiT Lite continues on the `main` branch as the WebView-based 2.x edition. [Native downloads](https://github.com/Amir3M/OPENiT/releases?q=Native) · [Lite downloads](https://github.com/Amir3M/OPENiT/releases/latest)
 
-## Install 3.0.0
+## Install 3.0.1
 
 | Platform | Download | How to run |
 | --- | --- | --- |
-| Windows x64 | [Installer](https://github.com/Amir3M/OPENiT/releases/download/v3.0.0/OPENiT-3.0.0-windows-x64-setup.exe) | Save your open work, close OPENiT, and run Setup as your Windows user. |
-| Windows x64 | [Portable ZIP](https://github.com/Amir3M/OPENiT/releases/download/v3.0.0/OPENiT-3.0.0-windows-x64.zip) | Extract the whole folder and run `Openit.exe`. |
-| Linux x86-64 | [Portable archive](https://github.com/Amir3M/OPENiT/releases/download/v3.0.0/OPENiT-3.0.0-linux-x86_64.tar.xz) | Extract the archive and run `./Openit` inside `openit-linux-x86_64`. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
+| Windows x64 | [Installer](https://github.com/Amir3M/OPENiT/releases/download/v3.0.1/OPENiT-3.0.1-windows-x64-setup.exe) | Save your open work, close OPENiT, and run Setup as your Windows user. |
+| Windows x64 | [Portable ZIP](https://github.com/Amir3M/OPENiT/releases/download/v3.0.1/OPENiT-3.0.1-windows-x64.zip) | Extract the whole folder and run `Openit.exe`. |
+| Linux x86-64 | [Portable archive](https://github.com/Amir3M/OPENiT/releases/download/v3.0.1/OPENiT-3.0.1-linux-x86_64.tar.xz) | Extract the archive and run `./Openit` inside `openit-linux-x86_64`. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
 
-The Windows installer supports upgrading an existing per-user OPENiT installation. The native app uses its own profile for workspaces, settings, and draft recovery. Save any unsaved WebView drafts to files before switching editions. Native preview users keep their existing native profile. [Release notes and checksums](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.0)
+The Windows installer supports upgrading an existing per-user OPENiT installation. The native app uses its own profile for workspaces, settings, and draft recovery. Save any unsaved WebView drafts to files before switching editions. Native preview users keep their existing native profile. [Release notes and checksums](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.1)
 
 ## Documents and AI
 
-- Switch between Markdown source and preview, edit directly in the preview, mark passages, bookmark lines, and group tabs into workspaces and sessions. Ctrl+wheel zooms the preview. Bundled fonts support Persian and English.
+- Switch between Markdown source and preview, edit directly in the preview, mark passages, bookmark lines, and group tabs into workspaces and sessions. Ctrl+wheel zooms the preview. Bundled fonts support Persian and English. Your open tabs and unfinished edits are restored for each workspace session. A new text tab is titled from its first 20 characters until you save or rename it.
 - Open source files, configuration files, static HTML, SVG, PDF, Word documents and Excel workbooks. Save Word text and workbook values and formulas to editable copies. Check the original for formatting, charts or macros. [PDF and Office features](docs/native-document-engines.md)
-- Open the stars beside the workspace selector. Choose a provider, select text or attach files, and ask a question or generate content. Append a response, replace a source selection or create a Markdown file. Each workspace keeps its chats locally.
+- Open the stars beside the workspace selector. Choose a provider, select text or attach files, and ask a question or generate content. Append a response, replace a source selection or create a Markdown file. Each workspace keeps its chats locally. Select **Set up GitHub Copilot**, choose the folder for the CLI, and sign in to GitHub from the setup dialog.
 - The sidebar offers ChatGPT, GitHub Copilot, Gemini, Claude, Qwen, DeepSeek and local Ollama. Sign-in, API keys, model availability and file types vary by provider. Cloud requests send the prompt and included context to the selected service.
 
 ## Build from source

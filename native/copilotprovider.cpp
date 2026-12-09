@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUuid>
 
@@ -71,6 +72,7 @@ QJsonObject sessionOptions(const QString &sessionId, const QString &directory)
     return {
         {u"sessionId"_s, sessionId},
         {u"model"_s, u"auto"_s},
+        {u"fusionTier"_s, u"standard"_s},
         {u"workingDirectory"_s, directory},
         {u"configDirectory"_s, directory},
         {u"enableConfigDiscovery"_s, false},
@@ -101,13 +103,25 @@ QJsonObject sessionOptions(const QString &sessionId, const QString &directory)
 QString runtimeError(const QJsonObject &details)
 {
     const auto code = details.value(u"errorCode"_s).toString().toLower();
+    const auto type = details.value(u"errorType"_s).toString().toLower();
     const auto status = details.value(u"statusCode"_s).toInt();
-    if (status == 401 || code == u"unauthorized" || code == u"authentication_required")
+    if (status == 401 || type == u"authentication" || code == u"unauthorized" || code == u"authentication_required")
         return CopilotProvider::tr("Your GitHub Copilot sign-in expired. Sign in again.");
-    if (status == 403 || code == u"forbidden")
+    if (status == 403 || type == u"authorization" || code == u"forbidden")
         return CopilotProvider::tr("GitHub Copilot access was denied. Check your plan or organization policy.");
-    if (status == 429 || status == 402 || code == u"rate_limited" || code == u"quota_exceeded")
+    if (status == 429 || status == 402 || type == u"rate_limit" || type == u"quota"
+        || code == u"rate_limited" || code == u"quota_exceeded")
         return CopilotProvider::tr("GitHub Copilot reached a usage limit. Check the allowance for your plan.");
+    const auto message = details.value(u"message"_s).toString();
+    if (message.contains(u"no model endpoints available"_s, Qt::CaseInsensitive)) {
+        auto hint = CopilotProvider::tr(
+            "GitHub could not route Fusion Standard to a model for this account. Check your Copilot plan and try again.");
+        const auto requestId = details.value(u"providerCallId"_s).toString();
+        static const QRegularExpression tracingId(u"\\A[0-9A-Fa-f:-]{8,64}\\z"_s);
+        if (tracingId.match(requestId).hasMatch())
+            hint += u' ' + CopilotProvider::tr("GitHub request ID: %1").arg(requestId);
+        return hint;
+    }
     return CopilotProvider::tr("GitHub Copilot could not complete the request. Check your connection and plan.");
 }
 }
@@ -123,7 +137,16 @@ CopilotProvider::CopilotProvider(QObject *parent) : QObject(parent)
     });
 }
 
-bool CopilotProvider::isInstalled() const { return !copilotExecutable().isEmpty(); }
+void CopilotProvider::setManagedExecutable(const QString &path) { managedExecutable = path; }
+
+QString CopilotProvider::executable() const
+{
+    const QFileInfo managed(managedExecutable);
+    return managed.isAbsolute() && managed.isFile() && managed.isExecutable()
+        ? managed.absoluteFilePath() : copilotExecutable();
+}
+
+bool CopilotProvider::isInstalled() const { return !executable().isEmpty(); }
 bool CopilotProvider::isBusy() const { return operation != Operation::Idle; }
 
 void CopilotProvider::checkConnection() { begin(Operation::Check); }
@@ -167,9 +190,9 @@ void CopilotProvider::startProcess(bool login)
 {
     input.clear();
     pendingLength = -1;
-    const auto executable = copilotExecutable();
-    if (executable.isEmpty()) {
-        finish(tr("Install the official GitHub Copilot CLI and add it to PATH, then try again."));
+    const auto program = executable();
+    if (program.isEmpty()) {
+        finish(tr("Install the official GitHub Copilot CLI to connect."));
         return;
     }
     if (!workingDirectory || !workingDirectory->isValid())
@@ -180,9 +203,17 @@ void CopilotProvider::startProcess(bool login)
     }
     auto *child = new QProcess(this);
     process = child;
-    child->setProgram(executable);
+    child->setProgram(program);
     child->setWorkingDirectory(workingDirectory->path());
-    child->setProcessEnvironment(copilotEnvironment());
+    auto environment = copilotEnvironment();
+    if (program == managedExecutable) {
+        const auto directory = QFileInfo(program).absoluteDir();
+        const auto cache = directory.filePath(u"cache"_s);
+        environment.insert(u"COPILOT_HOME"_s, directory.filePath(u"data"_s));
+        environment.insert(u"COPILOT_CACHE_HOME"_s, cache);
+        environment.insert(u"COPILOT_PKG_CACHE_HOME"_s, cache);
+    }
+    child->setProcessEnvironment(environment);
     child->setArguments(login ? QStringList{u"login"_s, u"--web-flow"_s}
                               : QStringList{u"--headless"_s, u"--stdio"_s, u"--no-auto-update"_s,
                                             u"--disable-builtin-mcps"_s, u"--no-custom-instructions"_s});
@@ -217,7 +248,7 @@ void CopilotProvider::startProcess(bool login)
             releaseProcess(true);
             startProcess(false);
         } else if (login) {
-            finish(tr("GitHub sign-in did not complete. Try again or run copilot login in a terminal."));
+            finish(tr("GitHub sign-in did not complete. Try signing in again."));
         } else if (expected == Request::Delete && !answer.isEmpty()) {
             finish({}, answer);
         } else {
@@ -340,8 +371,13 @@ void CopilotProvider::handleMessage(const QJsonObject &message)
         else if (expected == Request::Connect || expected == Request::Configure
                  || expected == Request::InitializeTools || expected == Request::VerifyTools)
             finish(tr("This GitHub Copilot CLI does not support Openit's text-only connection. Update the CLI."));
-        else
-            finish(runtimeError(error.toObject().value(u"data"_s).toObject()));
+        else {
+            const auto rpcError = error.toObject();
+            auto details = rpcError.value(u"data"_s).toObject();
+            if (!details.contains(u"message"_s))
+                details.insert(u"message"_s, rpcError.value(u"message"_s));
+            finish(runtimeError(details));
+        }
         return;
     }
     handleResult(expected, message.value(u"result"_s).toObject());

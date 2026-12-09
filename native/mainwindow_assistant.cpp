@@ -7,6 +7,7 @@
 #include "chatgptresponses.h"
 #include "chatgptsidebar.h"
 #include "copilotprovider.h"
+#include "copilotsetup.h"
 #include "markdownpane.h"
 #include "officeviewer.h"
 #include "pdfviewer.h"
@@ -14,7 +15,6 @@
 
 #include <QAction>
 #include <QCryptographicHash>
-#include <QDesktopServices>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -62,6 +62,7 @@ void MainWindow::buildAssistant(QWidget *parent)
     chatGptResponses = new ChatGptResponses(this);
     assistantApi = new AssistantApi(settings, this);
     copilotProvider = new CopilotProvider(this);
+    copilotProvider->setManagedExecutable(settings.value("assistant/copilotExecutable").toString());
     chatGptSidebar->setProviderId(settings.value("assistant/provider", "chatgpt").toString());
     assistantHistoryTimer = new QTimer(this);
     assistantHistoryTimer->setSingleShot(true);
@@ -298,12 +299,12 @@ void MainWindow::updateAssistantProvider()
 void MainWindow::connectAssistantProvider(const QString &id)
 {
     if (id == "copilot") {
-        if (!copilotProvider->isInstalled()) {
-            QDesktopServices::openUrl(QUrl("https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli"));
+        if (copilotProvider->isBusy())
             return;
+        if (runCopilotSetup(*copilotProvider, settings, copilotConnected, this)) {
+            settings.setValue("assistant/copilotEnabled", true);
+            settings.remove("assistant/copilotFinishSetup");
         }
-        settings.setValue("assistant/copilotEnabled", true);
-        copilotProvider->signIn();
     } else if (saveAssistantHistory() && assistantApi->configure(id, this)) {
         clearAssistantChat();
     }
@@ -553,7 +554,8 @@ void MainWindow::generateWithAssistant(const QString &prompt, bool contentMode)
     const bool chatGpt = provider == "chatgpt";
     const bool copilot = provider == "copilot";
     if (assistantRequest || (chatGpt && (!chatGptAuth->isSignedIn() || chatGptResponses->isBusy()))
-        || (copilot && (!copilotConnected || copilotProvider->isBusy() || !settings.value("assistant/copilotEnabled").toBool()))
+        || (copilot && (!copilotConnected || copilotProvider->isBusy()
+                       || !settings.value("assistant/copilotEnabled").toBool()))
         || (!chatGpt && !copilot && !assistantApi->isConfigured(provider)))
         return;
     const auto selected = assistantSelection();

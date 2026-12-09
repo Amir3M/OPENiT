@@ -81,6 +81,7 @@ private:
     void applyAssistantWorkbook();
     void saveAssistantWorkbook();
     void insertPane(MarkdownPane *pane, const QString &source, bool modified);
+    bool openFileViewer(const QString &path, const QString &alias = {}, const QJsonObject &draft = {});
     bool confirmClose(QWidget *page);
     bool closeDocument(int index);
     void openDialog();
@@ -112,7 +113,7 @@ private:
     void find(bool backwards);
     void showAbout();
     void queueRecovery();
-    bool writeRecovery(bool cleanExit = false);
+    bool writeRecovery();
     void deferMessage(const QString &message);
     QString displayName(const MarkdownPane *pane) const;
     QString recoveryPath() const;

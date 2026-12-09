@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Openit VERSION 3.0.0 LANGUAGES CXX)
+project(Openit VERSION 3.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,6 +18,7 @@ add_library(openit_widgets STATIC
     chatgptresponses.cpp
     chatgptsidebar.cpp
     copilotprovider.cpp
+    copilotsetup.cpp
     document.cpp
     documentrail.cpp
     documenttoolbar.cpp

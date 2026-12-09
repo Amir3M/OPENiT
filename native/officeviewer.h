@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QWidget>
 
@@ -19,10 +20,12 @@ struct OfficeSheet;
 class OfficeViewer final : public QWidget
 {
 public:
-    explicit OfficeViewer(const QString &path, QString *error, QWidget *parent = nullptr);
+    explicit OfficeViewer(const QString &path, QString *error, QWidget *parent = nullptr,
+                          const QJsonObject &draft = {});
     ~OfficeViewer() override;
     void focusSearch();
     bool confirmClose();
+    QJsonObject recoveryDraft() const;
     QList<QAction *> toolbarActions() const;
     bool hasEditableWorkbook() const;
     quint64 workbookRevision() const { return workbookRevision_; }

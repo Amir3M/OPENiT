@@ -276,7 +276,7 @@ bool validDraft(const QJsonObject &draft)
     const auto path = draft.value("path");
     const auto modified = draft.value("modified");
     return path.isString() && !path.toString().contains(QChar::Null) && modified.isBool()
-        && (!modified.toBool() || draft.value("source").isString());
+        && (!modified.toBool() || draft.value("source").isString() || draft.value("officeDraft").isObject());
 }
 
 bool sameDraft(const QJsonObject &left, const QJsonObject &right)
@@ -309,7 +309,7 @@ bool transferTabToRecovery(const QString &destinationRecoveryFile, const QJsonOb
         return false;
     };
     const bool modified = document.value("modified").toBool();
-    if (!validDraft(document) || (!modified && document.value("path").toString().isEmpty()))
+    if (!validDraft(document))
         return fail(QObject::tr("The active tab has no document to move."));
 
     const QFileInfo target(destinationRecoveryFile);

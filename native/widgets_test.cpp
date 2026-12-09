@@ -56,6 +56,7 @@
 #include <QStyleOptionComboBox>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QTableView>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -1984,6 +1985,106 @@ private slots:
         QVERIFY(reopened.activeMarkdown());
         QCOMPARE(reopened.activeMarkdown()->source(), QStringLiteral("پیش‌نویس Openit"));
         QVERIFY(reopened.activeMarkdown()->editor->document()->isModified());
+    }
+
+    void restoresWorkspaceTabsAndTextDraftsAfterClose()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto profile = temp.filePath("profile");
+        QSettings prefs(QDir(profile).filePath("preferences.ini"), QSettings::IniFormat);
+        prefs.setValue("workspaceCatalog", QByteArrayLiteral(R"({"version":1,"activeWorkspace":"default","workspaces":[
+            {"id":"default","name":"Default","activeSession":"default","sessions":[{"id":"default","name":"General"}]},
+            {"id":"a30dc173-c4f3-46ff-aa85-9fe84a127075","name":"Research","activeSession":"default",
+             "sessions":[{"id":"default","name":"General"}]}]})"));
+        prefs.sync();
+        const auto openWorkspace = [](MainWindow &window, int index) {
+            auto *selector = window.findChild<QToolButton *>("workspaceSelector");
+            if (!selector || !QMetaObject::invokeMethod(selector->menu(), "aboutToShow", Qt::DirectConnection))
+                return false;
+            auto *choice = selector->menu()->findChild<QComboBox *>("workspaceSelect");
+            return choice && index < choice->count()
+                && QMetaObject::invokeMethod(choice, "activated", Qt::DirectConnection, Q_ARG(int, index));
+        };
+        const auto saved = temp.filePath("original.md");
+        QVERIFY(writeFile(saved, "Original"));
+        const auto title = QStringLiteral("1234567890123456789👩‍💻");
+        const auto text = QStringLiteral("\n  ") + title + QStringLiteral(" more text");
+        {
+            MainWindow window(profile);
+            window.newDocument();
+            auto *tabs = window.findChild<QTabWidget *>("documentTabs");
+            QCOMPARE(tabs->tabText(0), QStringLiteral("New document"));
+            window.activeMarkdown()->editor->insertPlainText(text);
+            QCOMPARE(tabs->tabText(0), title + QStringLiteral(" •"));
+            QVERIFY(openWorkspace(window, 1));
+            QVERIFY(window.openDocument(saved));
+            window.activeMarkdown()->editor->insertPlainText(QStringLiteral("Draft "));
+            window.newDocument();
+            tabs->setCurrentIndex(0);
+            QTimer::singleShot(0, &window, [] {
+                if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
+                    dialog->reject();
+            });
+            QVERIFY(window.close());
+        }
+        QCOMPARE(readFile(saved), QByteArray("Original"));
+        MainWindow reopened(profile);
+        reopened.restoreSession();
+        auto *tabs = reopened.findChild<QTabWidget *>("documentTabs");
+        QCOMPARE(tabs->count(), 2);
+        QCOMPARE(tabs->currentIndex(), 0);
+        QCOMPARE(reopened.activeMarkdown()->source(), QStringLiteral("Draft Original"));
+        QCOMPARE(tabs->tabText(0), QStringLiteral("original.md •"));
+        QCOMPARE(tabs->tabText(1), QStringLiteral("New document"));
+        QVERIFY(openWorkspace(reopened, 0));
+        QCOMPARE(tabs->count(), 1);
+        QCOMPARE(tabs->tabText(0), title + QStringLiteral(" •"));
+        QCOMPARE(reopened.activeMarkdown()->source(), text);
+    }
+
+    void restoresEditedOfficeTabsWithoutOriginalFiles()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto profile = temp.filePath("profile");
+        const auto word = temp.filePath("notes.docx");
+        const auto excel = temp.filePath("budget.xlsx");
+        QString error;
+        QVERIFY2(writeOfficeDocument(word, QStringLiteral("Original text"), &error), qPrintable(error));
+        OfficeSheet sheet{QStringLiteral("Budget"), {}, 1, 1};
+        sheet.cells.insert(officeCellKey(0, 0), {QStringLiteral("Original cell"), {}});
+        QVERIFY2(writeOfficeWorkbook(excel, {sheet}, &error), qPrintable(error));
+        {
+            MainWindow window(profile);
+            QVERIFY(window.openDocument(word));
+            auto *text = window.findChild<QPlainTextEdit *>("officeWordText");
+            QVERIFY(text);
+            text->selectAll();
+            text->insertPlainText(QStringLiteral("Edited text"));
+            QVERIFY(window.openDocument(excel));
+            auto *table = window.findChild<QTableView *>("officeSheet");
+            QVERIFY(table);
+            QVERIFY(table->model()->setData(table->model()->index(0, 0), QStringLiteral("Edited cell")));
+            QTimer::singleShot(0, &window, [] {
+                if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
+                    dialog->reject();
+            });
+            QVERIFY(window.close());
+        }
+        QVERIFY(QFile::rename(word, temp.filePath("original.docx")));
+        QVERIFY(QFile::rename(excel, temp.filePath("original.xlsx")));
+        MainWindow reopened(profile);
+        reopened.restoreSession();
+        auto *tabs = reopened.findChild<QTabWidget *>("documentTabs");
+        QCOMPARE(tabs->count(), 2);
+        QCOMPARE(tabs->currentIndex(), 1);
+        auto *text = tabs->widget(0)->findChild<QPlainTextEdit *>("officeWordText");
+        auto *table = tabs->widget(1)->findChild<QTableView *>("officeSheet");
+        QVERIFY(text && table);
+        QVERIFY(text->document()->isModified());
+        QCOMPARE(text->toPlainText(), QStringLiteral("Edited text"));
+        QCOMPARE(table->model()->index(0, 0).data().toString(), QStringLiteral("Edited cell"));
     }
 
     void verticalWordmarkAndCompactWindowControls()

@@ -20,6 +20,7 @@ class CopilotProvider final : public QObject {
 public:
     explicit CopilotProvider(QObject *parent = nullptr);
 
+    void setManagedExecutable(const QString &path);
     bool isInstalled() const;
     bool isBusy() const;
     void checkConnection();
@@ -50,6 +51,8 @@ private:
     void writeMessage(const QJsonObject &message);
     void sendRequest(Request request, const QString &method, const QJsonObject &params = {});
 
+    QString executable() const;
+    QString managedExecutable;
     std::optional<QTemporaryDir> workingDirectory;
     QTimer timeout;
     QProcess *process = nullptr;

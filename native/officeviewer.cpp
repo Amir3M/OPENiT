@@ -67,6 +67,45 @@ bool nativeTextFormat(const QString &suffix)
     return xml.contains(suffix);
 }
 
+bool readOfficeDraft(const QJsonObject &draft, bool spreadsheet, OfficeTextContent &content)
+{
+    if (!spreadsheet) {
+        const auto text = draft.value("text");
+        content.text = text.toString();
+        return text.isString();
+    }
+    const auto sheets = draft.value("sheets").toArray();
+    if (sheets.isEmpty())
+        return false;
+    for (const auto &entry : sheets) {
+        const auto sheet = entry.toObject();
+        OfficeSheet recovered;
+        recovered.name = sheet.value("name").toString();
+        recovered.rows = sheet.value("rows").toInt(-1);
+        recovered.columns = sheet.value("columns").toInt(-1);
+        const auto cells = sheet.value("cells");
+        if (!cells.isArray() || cells.toArray().size() > officeMaxCells
+            || recovered.rows < 0 || recovered.rows > officeMaxRows
+            || recovered.columns < 0 || recovered.columns > officeMaxColumns)
+            return false;
+        for (const auto &value : cells.toArray()) {
+            const auto cell = value.toArray();
+            if (cell.size() != 7)
+                return false;
+            const int row = cell.at(0).toInt(-1);
+            const int column = cell.at(1).toInt(-1);
+            const int type = cell.at(5).toInt(-1);
+            if (row < 0 || row >= recovered.rows || column < 0 || column >= recovered.columns
+                || type < 0 || type > int(OfficeCellType::Error))
+                return false;
+            recovered.cells.insert(officeCellKey(row, column), {cell.at(2).toString(), cell.at(3).toString(),
+                cell.at(4).toBool(), OfficeCellType(type), cell.at(6).toBool()});
+        }
+        content.sheets.append(std::move(recovered));
+    }
+    return true;
+}
+
 QString quotedTsv(QString value)
 {
     if (!value.contains(u'\t') && !value.contains(u'\n') && !value.contains(u'\r') && !value.contains(u'"'))
@@ -638,23 +677,30 @@ private:
 #endif
 };
 
-OfficeViewer::OfficeViewer(const QString &path, QString *error, QWidget *parent)
+OfficeViewer::OfficeViewer(const QString &path, QString *error, QWidget *parent, const QJsonObject &draft)
     : QWidget(parent), path_(path)
 {
     if (error)
         error->clear();
     const QFileInfo source(path);
-    if (!source.isFile()) {
+    if (draft.isEmpty() && !source.isFile()) {
         if (error)
             *error = tr("The Office file could not be opened.");
         return;
     }
     const QString extension = source.suffix().toLower();
-    const QString executable = temporary_.isValid() ? officeExecutable() : QString();
+    const QString executable = source.isFile() && temporary_.isValid() ? officeExecutable() : QString();
     OfficeTextContent content;
     QString nativeError;
-    const bool native = nativeTextFormat(extension)
-        && readOfficeText(path, sheetExtensions.contains(extension), &content, &nativeError);
+    const bool spreadsheet = sheetExtensions.contains(extension);
+    const bool recovering = !draft.isEmpty();
+    const bool native = recovering ? readOfficeDraft(draft, spreadsheet, content)
+        : nativeTextFormat(extension) && readOfficeText(path, spreadsheet, &content, &nativeError);
+    if (recovering && !native) {
+        if (error)
+            *error = tr("The Office draft could not be recovered.");
+        return;
+    }
     if (!native && executable.isEmpty()) {
         if (error)
             *error = nativeError.isEmpty() ? tr("This Office format requires LibreOffice for page preview.") : nativeError;
@@ -671,6 +717,11 @@ OfficeViewer::OfficeViewer(const QString &path, QString *error, QWidget *parent)
         addTextPage(content.text);
         for (auto &sheet : content.sheets)
             addSheetView(std::move(sheet));
+        if (recovering) {
+            workbookDirty_ = spreadsheet;
+            if (wordText_)
+                wordText_->document()->setModified(true);
+        }
     }
     if (!executable.isEmpty()) {
         previewPage_ = new QWidget(pages_);
@@ -749,6 +800,29 @@ QList<OfficeSheet> OfficeViewer::workbookSheets() const
     for (int index = 0; index < sheets_->count(); ++index)
         workbook.append(static_cast<SheetModel *>(static_cast<QTableView *>(sheets_->widget(index))->model())->sheet());
     return workbook;
+}
+
+QJsonObject OfficeViewer::recoveryDraft() const
+{
+    if (wordText_ && wordText_->document()->isModified())
+        return {{ "text", wordText_->toPlainText() }};
+    if (!workbookDirty_)
+        return {};
+
+    QJsonArray sheets;
+    for (const auto &sheet : workbookSheets()) {
+        QJsonArray cells;
+        auto addresses = sheet.cells.keys();
+        std::sort(addresses.begin(), addresses.end());
+        for (const auto address : addresses) {
+            const auto &cell = sheet.cells[address];
+            cells.append(QJsonArray{int(address >> 32), int(quint32(address)), cell.text, cell.formula,
+                                    cell.calculated, int(cell.type), cell.complexFormula});
+        }
+        sheets.append(QJsonObject{{"name", sheet.name}, {"rows", sheet.rows}, {"columns", sheet.columns},
+                                  {"cells", cells}});
+    }
+    return {{ "sheets", sheets }};
 }
 
 QString OfficeViewer::workbookContext() const

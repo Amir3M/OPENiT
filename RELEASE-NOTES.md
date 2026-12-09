@@ -1,27 +1,21 @@
-# OPENiT Native 3.0.0
+# OPENiT Native 3.0.1
 
-The first stable version of the native desktop edition includes an optional AI sidebar, Markdown reading and editing, workspaces, PDF viewing, Word text and Excel sheet tools. OPENiT Lite continues as the WebView edition on the 2.x release line.
+- Closing the application saves open tabs and unsaved text, Word and Excel edits into the local profile. Reopening returns to the last workspace session. Switch to another workspace or session to bring back its tabs.
+- New text tabs take their names from the first 20 visible characters, once they have content. Saved files keep their filenames and manually renamed tabs keep their names.
+- The AI sidebar has a GitHub Copilot setup guide. Choose the installation folder, let OPENiT download and verify the official Copilot CLI, then select **Sign in with GitHub**. An existing CLI on PATH can also connect.
 
 ## Downloads
 
-| Platform | File | Instructions |
+| Platform | File | Installation |
 | --- | --- | --- |
-| Windows x64 | `OPENiT-3.0.0-windows-x64-setup.exe` | Save open documents, close OPENiT, and run the per-user installer. Use this download to replace an existing installation. |
-| Windows x64 portable | `OPENiT-3.0.0-windows-x64.zip` | Extract the entire archive, then run `Openit.exe`. |
-| Linux x86-64 portable | `OPENiT-3.0.0-linux-x86_64.tar.xz` | Extract the archive and start `./Openit` from the extracted folder. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
+| Windows x64 | `OPENiT-3.0.1-windows-x64-setup.exe` | Close OPENiT and run the per-user installer in your existing installation folder. The installer is unsigned. |
+| Windows x64 portable | `OPENiT-3.0.1-windows-x64.zip` | Extract all files and run `Openit.exe`. |
+| Linux x86-64 portable | `OPENiT-3.0.1-linux-x86_64.tar.xz` | Extract and run `./Openit`. Requires glibc 2.38+ and OpenSSL 3. |
 
-The native edition stores preferences, chat history, workspaces and draft recovery in its own profile. Save any open WebView drafts to files before upgrading. Open your saved documents in Native, then set up its workspaces and preferences. Existing Native preview profiles are reused.
+## نکات نسخه
 
-The Windows installer is unsigned and can trigger a SmartScreen prompt. Use the SHA-256 checksums alongside the downloads to verify the files.
+- پیش‌نویس‌ها و تب‌های هر ورک‌اسپیس پس از خروج حفظ می‌شوند. برای دیدن تب‌های یک ورک‌اسپیس دیگر، آن را از انتخابگر باز کن.
+- برای نصب Copilot از پنل هوش مصنوعی **راه‌اندازی GitHub Copilot** را بزن، محل نصب را انتخاب کن و سپس **ورود با GitHub** را بزن.
+- برای ارتقای ویندوز فایل Setup را اجرا کن. نصب‌های نیتیو از همان پروفایل قبلی استفاده می‌کنند.
 
-## Highlights
-
-- Ask about a selection, attach a file, draft new content or apply an answer to a Markdown document. Choose a cloud provider or connect to a locally installed Ollama model.
-- Edit Markdown in preview, insert inline code, zoom with Ctrl+wheel, and fit large images to the reading column. Persian and Arabic text detection, light and dark menus, and workspace controls are included.
-- Read PDFs and edit Word text or Excel cells, rows, columns, formulas and sheets. Save edited Office content as a separate copy.
-
-Open **Help → Native releases** for future native builds. Lite users can continue receiving 2.x releases through their existing update check. [OPENiT Lite downloads](https://github.com/Amir3M/OPENiT/releases/latest)
-
-## راهنمای نصب
-
-برای جایگزین کردن نسخهٔ قبلی در ویندوز، ابتدا پیش‌نویس‌های باز را در فایل ذخیره کن، برنامه را ببند و `OPENiT-3.0.0-windows-x64-setup.exe` را اجرا کن. برنامهٔ نیتیو تنظیمات و ورک‌اسپیس‌های خودش را دارد. در لینوکس، بستهٔ `tar.xz` را استخراج کن و از داخل پوشهٔ آن `./Openit` را اجرا کن. نسخهٔ ۲ همچنان شاخهٔ سبک WebView است و نسخهٔ ۳ شاخهٔ نیتیو همراه با هوش مصنوعی.
+The WebView edition remains on the 2.x release line. [OPENiT Lite downloads](https://github.com/Amir3M/OPENiT/releases/latest)
