@@ -6,7 +6,7 @@ OPENiT has two desktop editions.
 
 | Edition | Features | Downloads |
 | --- | --- | --- |
-| **Native · 3.x** | Native Qt desktop app with an optional AI sidebar, Markdown, source, PDF, Word text and Excel sheets | [Native 3.0.0 for Windows and Linux](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.0) · [Native source](https://github.com/Amir3M/OPENiT/tree/native) |
+| **Native · 3.x** | Native Qt desktop app with an optional AI sidebar, Markdown, source, PDF, Word text and Excel sheets | [Native downloads for Windows and Linux](https://github.com/Amir3M/OPENiT/releases?q=Native) · [Native source](https://github.com/Amir3M/OPENiT/tree/native) |
 | **Lite · 2.x** | Lightweight WebView workspace for Markdown, source code and configuration files | [Lite downloads][release] · [Try in a browser](#try-without-installing) |
 
 ## OPENiT Lite
