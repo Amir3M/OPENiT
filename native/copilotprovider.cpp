@@ -78,7 +78,7 @@ QJsonObject sessionOptions(const QString &sessionId, const QString &directory)
         {u"enableConfigDiscovery"_s, false},
         {u"tools"_s, QJsonObject{{u"availableTools"_s, none}}},
         {u"permissions"_s, QJsonObject{{u"request"_s, true}}},
-        {u"execution"_s, QJsonObject{{u"autopilot"_s, QJsonObject{{u"enabled"_s, false}}}}},
+        {u"execution"_s, QJsonObject{{u"autopilot"_s, QJsonObject{{u"continuationEnabled"_s, false}}}}},
         {u"skills"_s, QJsonObject{{u"enabled"_s, false}}},
         {u"extensions"_s, QJsonObject{{u"enabled"_s, false}}},
         {u"agents"_s, QJsonObject{{u"includedBuiltinAgents"_s, none}, {u"localDiscoveryOnly"_s, true}}},

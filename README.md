@@ -4,15 +4,15 @@
 
 Read and edit documents locally on Windows and Linux, with an optional AI sidebar for asking questions, drafting Markdown, and working with sheets. Native development starts at **3.0.0** on the `native` branch. OPENiT Lite continues on the `main` branch as the WebView-based 2.x edition. [Native downloads](https://github.com/Amir3M/OPENiT/releases?q=Native) · [Lite downloads](https://github.com/Amir3M/OPENiT/releases/latest)
 
-## Install 3.0.1
+## Install 3.0.2
 
 | Platform | Download | How to run |
 | --- | --- | --- |
-| Windows x64 | [Installer](https://github.com/Amir3M/OPENiT/releases/download/v3.0.1/OPENiT-3.0.1-windows-x64-setup.exe) | Save your open work, close OPENiT, and run Setup as your Windows user. |
-| Windows x64 | [Portable ZIP](https://github.com/Amir3M/OPENiT/releases/download/v3.0.1/OPENiT-3.0.1-windows-x64.zip) | Extract the whole folder and run `Openit.exe`. |
-| Linux x86-64 | [Portable archive](https://github.com/Amir3M/OPENiT/releases/download/v3.0.1/OPENiT-3.0.1-linux-x86_64.tar.xz) | Extract the archive and run `./Openit` inside `openit-linux-x86_64`. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
+| Windows x64 | [Installer](https://github.com/Amir3M/OPENiT/releases/download/v3.0.2/OPENiT-3.0.2-windows-x64-setup.exe) | Save your open work, close OPENiT, and run Setup as your Windows user. |
+| Windows x64 | [Portable ZIP](https://github.com/Amir3M/OPENiT/releases/download/v3.0.2/OPENiT-3.0.2-windows-x64.zip) | Extract the whole folder and run `Openit.exe`. |
+| Linux x86-64 | [Portable archive](https://github.com/Amir3M/OPENiT/releases/download/v3.0.2/OPENiT-3.0.2-linux-x86_64.tar.xz) | Extract the archive and run `./Openit` inside `openit-linux-x86_64`. Requires glibc 2.38+ and OpenSSL 3. Tested on Ubuntu 24.04 x86-64. |
 
-The Windows installer supports upgrading an existing per-user OPENiT installation. The native app uses its own profile for workspaces, settings, and draft recovery. Save any unsaved WebView drafts to files before switching editions. Native preview users keep their existing native profile. [Release notes and checksums](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.1)
+The Windows installer supports upgrading an existing per-user OPENiT installation. The native app uses its own profile for workspaces, settings, and draft recovery. Save any unsaved WebView drafts to files before switching editions. Native preview users keep their existing native profile. [Release notes and checksums](https://github.com/Amir3M/OPENiT/releases/tag/v3.0.2)
 
 ## Documents and AI
 
